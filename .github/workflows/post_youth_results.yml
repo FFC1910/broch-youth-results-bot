@@ -26,7 +26,6 @@ jobs:
 
       - name: Check and publish completed U18/U21 results
         env:
-          DRY_RUN: "true"
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
