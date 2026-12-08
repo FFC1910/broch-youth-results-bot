@@ -164,6 +164,15 @@ def draw_scoreline_centered_on_dash(
     draw.text((suffix_left - s_bbox[0], y - s_bbox[1]), suffix, font=font, fill=fill)
 
 
+def _prep_badge(path, max_size):
+    img = Image.open(path).convert("RGBA")
+    bbox = img.getbbox()
+    if bbox:
+        img = img.crop(bbox)
+    img.thumbnail(max_size, Image.Resampling.LANCZOS)
+    return img
+
+
 def build_result_graphic(match):
     template_path = get_template_path(match.get("team"))
     card = Image.open(template_path).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
@@ -190,16 +199,14 @@ def build_result_graphic(match):
     if not right_badge_path:
         print(f"Warning: no badge found for '{right_team}'")
 
-    badge_size = (315, 315)
-    badge_top_y = 370
+    badge_size = (360, 360)
+    badge_top_y = 365
     if left_badge_path and os.path.exists(left_badge_path):
-        left_badge = Image.open(left_badge_path).convert("RGBA")
-        left_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
+        left_badge = _prep_badge(left_badge_path, badge_size)
         card.paste(left_badge, (355 - left_badge.width // 2, badge_top_y), left_badge)
 
     if right_badge_path and os.path.exists(right_badge_path):
-        right_badge = Image.open(right_badge_path).convert("RGBA")
-        right_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
+        right_badge = _prep_badge(right_badge_path, badge_size)
         card.paste(right_badge, (725 - right_badge.width // 2, badge_top_y), right_badge)
 
     draw_scoreline_centered_on_dash(
