@@ -1,0 +1,173 @@
+import io
+import os
+import re
+from PIL import Image, ImageDraw, ImageFont
+
+FONT_PATH = "assets/Montserrat-ExtraBold.ttf"
+BADGES_DIR = "assets/badges"
+FFC_BADGE_PATH = os.path.join(BADGES_DIR, "Fraserburgh.png")
+
+
+def load_font(size):
+    if os.path.exists(FONT_PATH):
+        return ImageFont.truetype(FONT_PATH, size)
+    return ImageFont.load_default()
+
+
+def get_template_path(team):
+    team_lower = (team or "").lower()
+    if "18" in team_lower:
+        candidate = "assets/U18 Result.png"
+    else:
+        candidate = "assets/U21 Result.png"
+    if os.path.exists(candidate):
+        return candidate
+    for fallback in ("assets/Result_blank.png", "assets/Matchday_blank.png", "assets/NextMatch_blank.png"):
+        if os.path.exists(fallback):
+            return fallback
+    raise FileNotFoundError("No result template found in assets/")
+
+
+def find_opponent_badge(opponent):
+    slug = re.sub(r"[^a-z0-9]+", "", opponent.lower())
+    if not os.path.isdir(BADGES_DIR):
+        return None
+    for fname in os.listdir(BADGES_DIR):
+        base = re.sub(r"[^a-z0-9]+", "", os.path.splitext(fname)[0].lower())
+        if base == slug or slug in base or base in slug:
+            return os.path.join(BADGES_DIR, fname)
+    return None
+
+
+def draw_centered(draw, text, y, max_w, start_size, fill=(255, 255, 255), stroke_w=0):
+    size = start_size
+    font = load_font(size)
+    while size > 20:
+        bbox = draw.textbbox((0, 0), text, font=font)
+        if (bbox[2] - bbox[0]) <= max_w:
+            break
+        size -= 2
+        font = load_font(size)
+    bbox = draw.textbbox((0, 0), text, font=font)
+    x = (1080 - (bbox[2] - bbox[0])) // 2 - bbox[0]
+    draw.text(
+        (x, y),
+        text,
+        font=font,
+        fill=fill,
+        stroke_width=stroke_w,
+        stroke_fill=(20, 22, 26) if stroke_w else None,
+    )
+
+
+def draw_scoreline_centered_on_dash(
+    draw,
+    left_team,
+    broch_goals,
+    opp_goals,
+    right_team,
+    y,
+    max_total_w=980,
+    start_size=52,
+    fill=(255, 255, 255),
+    center_x=540,
+):
+    size = start_size
+
+    def parts_for_font(f):
+        prefix = f"{left_team.upper()} {broch_goals} "
+        dash = "-"
+        suffix = f" {opp_goals} {right_team.upper()}"
+
+        p_bbox = draw.textbbox((0, 0), prefix, font=f)
+        d_bbox = draw.textbbox((0, 0), dash, font=f)
+        s_bbox = draw.textbbox((0, 0), suffix, font=f)
+
+        prefix_w = p_bbox[2] - p_bbox[0]
+        dash_w = d_bbox[2] - d_bbox[0]
+        suffix_w = s_bbox[2] - s_bbox[0]
+
+        dash_left = center_x - (dash_w / 2.0)
+        prefix_left = dash_left - prefix_w
+        suffix_left = dash_left + dash_w
+        total_w = prefix_w + dash_w + suffix_w
+        return total_w, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox
+
+    while size > 20:
+        font = load_font(size)
+        total_w, *_ = parts_for_font(font)
+        if total_w <= max_total_w:
+            break
+        size -= 2
+
+    font = load_font(size)
+    _, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox = parts_for_font(font)
+
+    draw.text((prefix_left - p_bbox[0], y - p_bbox[1]), prefix, font=font, fill=fill)
+    draw.text((dash_left - d_bbox[0], y - d_bbox[1]), dash, font=font, fill=fill)
+    draw.text((suffix_left - s_bbox[0], y - s_bbox[1]), suffix, font=font, fill=fill)
+
+
+def build_result_graphic(match):
+    template_path = get_template_path(match.get("team"))
+    card = Image.open(template_path).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
+    draw = ImageDraw.Draw(card)
+
+    # 1. Order teams and goals Home - Away
+    is_away = match["venue_code"] == "A"
+    if is_away:
+        left_team = match["opponent"]
+        left_goals = match["opp_goals"]
+        right_team = "FRASERBURGH"
+        right_goals = match["broch_goals"]
+        left_badge_path = find_opponent_badge(match["opponent"])
+        right_badge_path = FFC_BADGE_PATH if os.path.exists(FFC_BADGE_PATH) else None
+    else:
+        left_team = "FRASERBURGH"
+        left_goals = match["broch_goals"]
+        right_team = match["opponent"]
+        right_goals = match["opp_goals"]
+        left_badge_path = FFC_BADGE_PATH if os.path.exists(FFC_BADGE_PATH) else None
+        right_badge_path = find_opponent_badge(match["opponent"])
+
+    # 2. Dual badges in open spotlight area (Home left, Away right)
+    badge_size = (250, 250)
+    if left_badge_path and os.path.exists(left_badge_path):
+        left_badge = Image.open(left_badge_path).convert("RGBA")
+        left_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
+        card.paste(left_badge, (375 - left_badge.width // 2, 465), left_badge)
+
+    if right_badge_path and os.path.exists(right_badge_path):
+        right_badge = Image.open(right_badge_path).convert("RGBA")
+        right_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
+        card.paste(right_badge, (705 - right_badge.width // 2, 465), right_badge)
+
+    # 3. Scoreline centred on "-" below badges
+    draw_scoreline_centered_on_dash(
+        draw,
+        left_team=left_team,
+        broch_goals=left_goals,
+        opp_goals=right_goals,
+        right_team=right_team,
+        y=755,
+        max_total_w=980,
+        start_size=50,
+        fill=(255, 255, 255),
+        center_x=540,
+    )
+
+    # 4. Competition, Date, and Venue above the sponsor footer
+    venue_upper = match["venue_name"].upper()
+    if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
+        venue_full = f"{venue_upper}, FRASERBURGH"
+    else:
+        venue_full = venue_upper
+
+    draw_centered(draw, match["competition"].upper(), y=885, max_w=920, start_size=36, fill=(255, 255, 255))
+    draw_centered(draw, match["date"].upper(), y=938, max_w=920, start_size=36, fill=(255, 255, 255))
+    if venue_full:
+        draw_centered(draw, venue_full, y=991, max_w=920, start_size=36, fill=(255, 255, 255))
+
+    out = io.BytesIO()
+    card.convert("RGB").save(out, format="JPEG", quality=92)
+    return out.getvalue()
