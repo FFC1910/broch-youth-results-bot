@@ -63,7 +63,6 @@ def find_badge(name):
         return None
     all_files = _all_badge_files()
 
-    # 1. Look up club ID in assets/club_mapping.txt and match TCM1_<id>.*
     matched_ids = []
     for norm_club, club_id, _ in CLUB_ID_ENTRIES:
         if norm_club == target:
@@ -80,7 +79,6 @@ def find_badge(name):
             if base == id_tag or id_tag in base:
                 return path
 
-    # 2. Fallback to direct filename match (e.g. HallRussellUtd.png)
     for path in all_files:
         base = _normalize(os.path.splitext(os.path.basename(path))[0])
         if base == target:
@@ -158,9 +156,8 @@ def draw_scoreline_centered_on_dash(
     font = load_font(size)
     _, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox = parts_for_font(font)
 
-    text_mid_y = (p_bbox[1] + p_bbox[3]) / 2.0
-    dash_mid_y = (d_bbox[1] + d_bbox[3]) / 2.0
-    dash_y = y + (text_mid_y - dash_mid_y)
+    y_offset = max(10, int(size * 0.28))
+    dash_y = y + y_offset
 
     draw.text((prefix_left - p_bbox[0], y - p_bbox[1]), prefix, font=font, fill=fill)
     draw.text((dash_left - d_bbox[0], dash_y - d_bbox[1]), dash, font=font, fill=fill)
@@ -193,16 +190,17 @@ def build_result_graphic(match):
     if not right_badge_path:
         print(f"Warning: no badge found for '{right_team}'")
 
-    badge_size = (250, 250)
+    badge_size = (360, 360)
+    badge_top_y = 415
     if left_badge_path and os.path.exists(left_badge_path):
         left_badge = Image.open(left_badge_path).convert("RGBA")
         left_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
-        card.paste(left_badge, (375 - left_badge.width // 2, 465), left_badge)
+        card.paste(left_badge, (345 - left_badge.width // 2, badge_top_y), left_badge)
 
     if right_badge_path and os.path.exists(right_badge_path):
         right_badge = Image.open(right_badge_path).convert("RGBA")
         right_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
-        card.paste(right_badge, (705 - right_badge.width // 2, 465), right_badge)
+        card.paste(right_badge, (735 - right_badge.width // 2, badge_top_y), right_badge)
 
     draw_scoreline_centered_on_dash(
         draw,
@@ -210,7 +208,7 @@ def build_result_graphic(match):
         broch_goals=left_goals,
         opp_goals=right_goals,
         right_team=right_team,
-        y=755,
+        y=805,
         max_total_w=980,
         start_size=50,
         fill=(255, 255, 255),
@@ -223,10 +221,10 @@ def build_result_graphic(match):
     else:
         venue_full = venue_upper
 
-    draw_centered(draw, match["competition"].upper(), y=885, max_w=920, start_size=36, fill=(255, 255, 255))
-    draw_centered(draw, match["date"].upper(), y=938, max_w=920, start_size=36, fill=(255, 255, 255))
+    draw_centered(draw, match["competition"].upper(), y=905, max_w=920, start_size=36, fill=(255, 255, 255))
+    draw_centered(draw, match["date"].upper(), y=958, max_w=920, start_size=36, fill=(255, 255, 255))
     if venue_full:
-        draw_centered(draw, venue_full, y=991, max_w=920, start_size=36, fill=(255, 255, 255))
+        draw_centered(draw, venue_full, y=1011, max_w=920, start_size=36, fill=(255, 255, 255))
 
     out = io.BytesIO()
     card.convert("RGB").save(out, format="JPEG", quality=92)
