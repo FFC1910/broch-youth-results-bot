@@ -1,0 +1,403 @@
+SCO 61058115 1 KDM Ace Wanderers
+SCO 5201704 Abbey Vale
+SCO 1536 Aberdeen
+SCO 61072174 Aberdeen Uni
+SCO 5203872 Airdrieonians
+SCO 1538 Albion Rovers (Scotland)
+SCO 1539 Alloa
+SCO 61016136 Alness Utd
+SCO 1540 Annan Athletic
+SCO 5201483 Annbank Utd
+SCO 1541 Arbroath
+SCO 5201482 Arbroath Vics
+SCO 5201480 Ardeer Thistle
+SCO 5201485 Armadale Thistle
+SCO 5201479 Arniston
+SCO 105013 Arthurlie
+SCO 5201478 Ashfield
+SCO 5201477 Auchinleck
+SCO 61058292 Aviemore
+SCO 61058073 Avoch
+SCO 1542 Ayr United
+SCO 61044149 Bank Street
+SCO 5201516 Banks o 'Dee
+SCO 61044150 Barnhill
+SCO 5201518 Bathgate Thistle
+SCO 5201517 Beith Juniors
+SCO 5201519 Bellshill
+SCO 5201520 Benburb
+SCO 1543 Berwick
+SCO 5201522 Blackburn Utd
+SCO 2000031056 Blackrock Rovers (Scotland)
+SCO 5201523 Blairgowrie
+SCO 5201524 Blantyre Vics
+SCO 2000091995 Bo'ness Ath
+SCO 5201525 Bo'ness Utd
+SCO 61016134 Bonar
+SCO 5201527 Bonnyrigg Rose
+SCO 61085110 Bonnyton
+SCO 61045175 Braehead
+SCO 1544 Brechin
+SCO 61044151 Brechin A FC
+SCO 5201528 Brechin Vics
+SCO 5201700 Bridge of Don
+SCO 61069263 Broomhill
+SCO 1545 Brora Rangers
+SCO 5201529 Broughty Athletic
+SCO 61044152 Broughty Utd
+SCO 5201530 Broxburn Athletic
+SCO 2000094650 BSC Glasgow
+SCO 5201531 Buchanhaven Hearts
+SCO 1546 Buckie
+SCO 5201533 Burghead Thistle
+SCO 5201534 Burntisland
+SCO 2000268146 Caledonian Locomotives
+SCO 61072175 Caley Braves
+SCO 5201706 Cambuslang Rangers
+SCO 5201707 Camelon
+SCO 2000092638 Campbeltown
+SCO 61058106 Carisbrooke
+SCO 61058107 Carlton
+SCO 5201708 Carluke Rovers
+SCO 5201709 Carnoustie
+SCO 61044153 Carnoustie Ath
+SCO 61044154 Carnoustie YM FC
+SCO 61044155 Castle
+SCO 1569 Celtic
+SCO 1547 Civil Service
+SCO 5201713 Clachnacuddin
+SCO 61044162 Claypotts
+SCO 1548 Clyde
+SCO 1549 Clydebank
+SCO 61044156 Coldside Utd
+SCO 1550 Coldstream
+SCO 61044550 Colony Park
+SCO 61085673 Colville Park
+SCO 61058074 Contin
+SCO 5201715 Coupar Angus
+SCO 1551 Cove Rangers
+SCO 61058430 Cove Thistle
+SCO 1552 Cowdenbeath
+SCO 61058438 Cowie Thistle
+SCO 5201716 Craigmark
+SCO 5201718 Creetown
+SCO 61058293 Cromdale
+SCO 5201719 Crossgates
+SCO 5201720 Cruden Bay
+SCO 61058120 CSK Highfield
+SCO 5201721 Culter
+SCO 61073479 Cumbernauld C
+SCO 5201722 Cumbernauld Utd
+SCO 5201723 Cumnock
+SCO 2000092612 Cupar Hearts
+SCO 5201724 Dalbeattie Star
+SCO 5201725 Dalkeith Thistle
+SCO 5201726 Dalry Thistle
+SCO 5201727 Darvel
+SCO 5201728 Deveronside
+SCO 5201729 Deveronvale
+SCO 61058085 Dornoch
+SCO 61044157 Douglas SC
+SCO 5201730 Downfield
+SCO 2000019862 Drumchapel
+SCO 5201859 Dufftown
+SCO 1554 Dumbarton
+SCO 5201732 Dunbar Utd
+SCO 61045166 Dunblane Thistle
+SCO 1555 Dundee
+SCO 61044158 Dundee City
+SCO 61044159 Dundee College
+SCO 2000196789 Dundee St James
+SCO 61044160 Dundee Uni
+SCO 1556 Dundee United
+SCO 5201734 Dundee Violet
+SCO 5201735 Dundonald B.
+SCO 1557 Dunfermline Athletic
+SCO 5201736 Dunipace
+SCO 61058421 Duns
+SCO 5201737 Dyce
+SCO 5201740 E. K. Thistle
+SCO 5201738 East Craigie
+SCO 141992 East End
+SCO 1558 East Fife
+SCO 61063393 East Kilbride
+SCO 1559 East Stirlingshire
+SCO 2000092576 Easterhouse
+SCO 1560 Easthouses Lily
+SCO 61058437 Echt
+SCO 2000092007 Edin College
+SCO 2000287070 Edinburgh C FC
+SCO 5201742 Edinburgh City
+SCO 2000022133 Edinburgh South
+SCO 5201744 Edinburgh Uni
+SCO 5201743 Edinburgh Utd
+SCO 2000183628 Eglinton
+SCO 1562 Elgin City
+SCO 61058108 Elgin Thistle
+SCO 5201745 Ellon Utd
+SCO 61044163 F. C. Polonia
+SCO 61044161 Fairmuir
+SCO 1563 Falkirk
+SCO 5201748 Fauldhouse Utd
+SCO 61058109 FC Elgin
+SCO 2000092575 Finnart
+SCO 5201750 Fochabers
+SCO 1564 Forfar
+SCO 5201751 Forfar United
+SCO 5201752 Forfar W. E.
+SCO 5201753 Formartine
+SCO 5201756 Forres Mech
+SCO 5201757 Forres Thistle
+SCO 1565 Fort William
+SCO 5201758 Forth Wanderers
+SCO 61058075 Fortrose
+SCO 1566 Fraserburgh
+SCO 5201759 Fraserburgh Utd
+SCO 61058094 Gairloch-Aultbea Utd
+SCO 61063604 Gala FR
+SCO 61078783 Gartcairn
+SCO 2000251703 Giffnock
+SCO 5201760 Girvan
+SCO 5201761 Glasgow Perthshire
+SCO 5201762 Glasgow University
+SCO 2000092727 Glasgow Utd
+SCO 2000238081 Glasgow Wellington
+SCO 5201763 Glenafton
+SCO 5201834 Glencairn
+SCO 61058099 Glenelg
+SCO 5201764 Glenrothes
+SCO 5201765 Glentanar
+SCO 2000094647 Glenvale
+SCO 5201766 Golspie
+SCO 61058087 Golspie Stafford
+SCO 61058439 Great Western Utd
+SCO 5201767 Greenock
+SCO 1571 Greenock Morton
+SCO 61014159 Gretna 2008
+SCO 5201768 Haddington Ath
+SCO 61016132 Halkirk Utd
+SCO 1572 Hamilton
+SCO 61073480 Harestanes
+SCO 2000088005 Harmony Row
+SCO 61044164 Harris Academy E. P
+SCO 5201770 Harthill
+SCO 5201771 Hawick RA Utd
+SCO 1573 Hearts
+SCO 61058088 Helmsdale Utd
+SCO 1574 Heriot-Watt Uni.
+SCO 5201772 Hermes (Scotland)
+SCO 1575 Hibernian
+SCO 5201773 Hill of Beath
+SCO 61088725 Hillfield Swifts
+SCO 5201774 Huntly
+SCO 5201775 Hurlford
+SCO 5201809 Hutchison Vale
+SCO 61044165 Inchture
+SCO 61058432 Insch
+SCO 61058103 Inver
+SCO 61016131 Invergordon
+SCO 61058104 Invergordon SC
+SCO 61044166 Invergowrie
+SCO 61080611 Inverness Ath
+SCO 1577 Inverness CT
+SCO 5201776 Inverurie Locos
+SCO 5201777 Irvine Meadow
+SCO 5201779 Irvine Vics
+SCO 5201780 Islavale
+SCO 61058110 Jacko's
+SCO 5201781 Jeanfield Swifts
+SCO 61058079 John O'Groats
+SCO 5201782 Johnstone Burgh
+SCO 5201783 Keith
+SCO 5201784 Kello Rovers
+SCO 61044167 Kelso
+SCO 5201786 Kelty Hearts
+SCO 61065994 Kennoway
+SCO 5201787 Kilbirnie Ladeside
+SCO 2000084620 Kilbride Thistle
+SCO 1580 Kilmarnock
+SCO 2000092780 Kilsyth
+SCO 5201788 Kilsyth Rangers
+SCO 5201789 Kilwinning Rangers
+SCO 61058434 Kincorth
+SCO 5201791 Kinnoull
+SCO 5201792 Kirkcaldy & Dysart
+SCO 61058283 Kirkwall Hotspurs
+SCO 61058286 Kirkwall Rovers
+SCO 61058284 Kirkwall Thornfinn
+SCO 5201795 Kirrie Thistle
+SCO 61044168 Kirriemuir Youth
+SCO 2000265188 Knightswood
+SCO 61058095 Kyle
+SCO 61058090 Kyleakin
+SCO 61058089 Lairg
+SCO 5201785 Lanark Utd
+SCO 5201796 Largs Thistle
+SCO 5201798 Larkhall Thistle
+SCO 104999 Leith
+SCO 5201799 Lesmahagow
+SCO 2000088808 Letham
+SCO 61044169 Letham Lads
+SCO 2000026295 Lewis & Harris
+SCO 5201801 Linlithgow Rose
+SCO 2000255732 Linton Hotspur
+SCO 1581 Livingston
+SCO 5201802 Livingston Utd
+SCO 61058118 Loch Ness
+SCO 61065995 Lochar Thi
+SCO 61058076 Lochbroom
+SCO 5201803 Lochee Harp
+SCO 5201804 Lochee Utd
+SCO 5201805 Lochgelly Albert
+SCO 2000183379 Lochinver FC
+SCO 5201712 Lochmaben
+SCO 5201806 Lochore Welfare
+SCO 61044170 Logie Club
+SCO 61044171 Logie Harp
+SCO 61045171 Longlea
+SCO 5201807 Longside
+SCO 141813 Lossiemouth
+SCO 5201808 Lossiemouth Utd
+SCO 5201810 Lugar BT
+SCO 5201811 Luncarty
+SCO 61058435 Luthermuir
+SCO 61006756 M. Annandale
+SCO 61058077 Maryburgh
+SCO 5201812 Maryhill
+SCO 5201813 Maud
+SCO 5201814 Maybole
+SCO 61058251 Melvich
+SCO 61044173 Menziehill
+SCO 61058122 Merkinch
+SCO 61045168 Milton
+SCO 61044174 Monifieth
+SCO 1583 Montrose
+SCO 5201815 Montrose Roselea
+SCO 61044175 Morgan Academy FPs
+SCO 61058111 Mosset Tav
+SCO 1584 Motherwell
+SCO 61016130 Muir of Ord
+SCO 5201816 Muirkirk
+SCO 5201817 Musselburgh Ath
+SCO 5201818 Nairn County
+SCO 5201819 Nairn St. Ninian
+SCO 61058112 Nairn Utd
+SCO 5201820 Neilston
+SCO 5201821 New Elgin
+SCO 5201822 Newburgh Juniors
+SCO 61085112 Newburgh Thistle
+SCO 61037769 Newmachar
+SCO 5201714 Newmains Utd
+SCO 1585 Newton Stewart
+SCO 5201823 Newtongrange
+SCO 5202320 Nithsdale
+SCO 5201733 North End
+SCO 5201824 Oakley Utd
+SCO 61094538 Orkney
+SCO 1587 Ormiston
+SCO 1586 Partick Thistle
+SCO 5201826 Peebles
+SCO 5205932 Penicuik
+SCO 61058080 Pentland Utd
+SCO 61044179 Peter & Pauls
+SCO 1588 Peterhead
+SCO 5201827 Petershill
+SCO 61058096 Plockton
+SCO 5201828 Pollok
+SCO 104997 Port Glasgow
+SCO 61044177 Portcullis
+SCO 61058433 Portlethen Utd
+SCO 61058093 Portree Jrs
+SCO 61058092 Portree Utd
+SCO 1589 Preston Athletic
+SCO 5201830 Pumpherston
+SCO 1590 Queen of the South
+SCO 1591 Queen's Park
+SCO 1592 Raith Rovers
+SCO 1570 Rangers
+SCO 61058295 RBL Aviemore
+SCO 61045173 Redbrae
+SCO 61058285 Rendall
+SCO 5201831 Renfrew
+SCO 61044178 Riverside Ath
+SCO 5201793 Rob Roy
+SCO 1593 Ross County
+SCO 2000184752 Rossvale FC
+SCO 5201832 Rosyth
+SCO 5201833 Rothes
+SCO 2000126342 Rothie Rovers
+SCO 5200111 Royal Albert
+SCO 5201835 Saltcoats Vics
+SCO 5201836 Sauchie
+SCO 5201837 Scone Thistle
+SCO 2000094669 Scoutable Utd
+SCO 2000031054 Shetland
+SCO 5201839 Shotts BA
+SCO 61045170 Slamannan
+SCO 61058091 Sleat & Strath
+SCO 1601 Spartans
+SCO 61058429 Sportsmans Club
+SCO 2000020446 St Cadoc's
+SCO 1596 St Johnstone
+SCO 1597 St Mirren
+SCO 2000092782 St Peters
+SCO 5201840 St. Andrews Utd
+SCO 5201841 St. Anthony's
+SCO 5201842 St. Cuthbert
+SCO 61080610 St. Duthus
+SCO 61044180 St. James
+SCO 5201843 St. Roch's
+SCO 5201865 St. Ternan
+SCO 61058082 Staxigoe Utd
+SCO 5201844 Steelend Vics
+SCO 1598 Stenhousemuir
+SCO 2000094656 Stewarton
+SCO 1599 Stirling
+SCO 61045174 Stirling BC
+SCO 61045167 Stirling Thistle
+SCO 61021821 Stirling Uni
+SCO 5201845 Stonehaven
+SCO 5201847 Stoneyburn
+SCO 61085109 Stoneywood
+SCO 1600 Stranraer
+SCO 2000088786 Strathaven
+SCO 61044181 Strathmore Ath
+SCO 5201849 Strathspey
+SCO 5201850 Sunnybank
+SCO 61058440 Tarves
+SCO 5201852 Tayport
+SCO 61044182 Tayside FB
+SCO 2000183633 Thorn
+SCO 5201853 Thorniewood Utd
+SCO 5201854 Thornton
+SCO 5201855 Threave Rovers
+SCO 61016129 Thurso
+SCO 61058297 Tomatin Utd
+SCO 5201857 Tranent
+SCO 5201858 Troon
+SCO 61044714 Tullibody
+SCO 5201860 Turriff
+SCO 61085107 Tweedmouth
+SCO 5201856 Tynecastle
+SCO 61072176 U. Annandale
+SCO 61058114 Uncle Bob's
+SCO 5201861 Vale of Clyde
+SCO 1602 Vale of Leithen
+SCO 101776 Vale of Leven
+SCO 61044183 Wellbank
+SCO 5201862 West Calder Utd
+SCO 2000183625 West Park
+SCO 61058431 Westdyke
+SCO 2000094649 Westerton
+SCO 5201863 Whitburn
+SCO 1603 Whitehill
+SCO 5201864 Whitehills
+SCO 5201702 Whitletts Vics
+SCO 5201705 Wick Acad
+SCO 61058083 Wick Groats
+SCO 5201701 Wigtown & Bladnoch
+SCO 5201484 Winton Rovers
+SCO 5201699 Wishaw
+SCO 61058436 Woodside (Scotland)
+SCO 5201698 Yoker Athletic
+SCO 61045172 Zetland
