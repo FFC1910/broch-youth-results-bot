@@ -203,15 +203,23 @@ def build_result_graphic(match):
     if not right_badge_path:
         print(f"Warning: no badge found for '{right_team}'")
 
-    target_badge_dim = 305
-    badge_top_y = 325
+    target_badge_dim = 280
+    badge_center_y = 595
     if left_badge_path and os.path.exists(left_badge_path):
         left_badge = _prep_badge(left_badge_path, target_badge_dim)
-        card.paste(left_badge, (340 - left_badge.width // 2, badge_top_y), left_badge)
+        card.paste(
+            left_badge,
+            (350 - left_badge.width // 2, badge_center_y - left_badge.height // 2),
+            left_badge,
+        )
 
     if right_badge_path and os.path.exists(right_badge_path):
         right_badge = _prep_badge(right_badge_path, target_badge_dim)
-        card.paste(right_badge, (740 - right_badge.width // 2, badge_top_y), right_badge)
+        card.paste(
+            right_badge,
+            (745 - right_badge.width // 2, badge_center_y - right_badge.height // 2),
+            right_badge,
+        )
 
     draw_scoreline_centered_on_dash(
         draw,
