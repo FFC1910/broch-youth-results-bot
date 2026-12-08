@@ -5,7 +5,6 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATH = "assets/Montserrat-ExtraBold.ttf"
 BADGES_DIR = "assets/badges"
-FFC_BADGE_PATH = os.path.join(BADGES_DIR, "Fraserburgh.png")
 
 
 def load_font(size):
@@ -16,10 +15,7 @@ def load_font(size):
 
 def get_template_path(team):
     team_lower = (team or "").lower()
-    if "18" in team_lower:
-        candidate = "assets/U18 Result.png"
-    else:
-        candidate = "assets/U21 Result.png"
+    candidate = "assets/U18 Result.png" if "18" in team_lower else "assets/U21 Result.png"
     if os.path.exists(candidate):
         return candidate
     for fallback in ("assets/Result_blank.png", "assets/Matchday_blank.png", "assets/NextMatch_blank.png"):
@@ -28,14 +24,33 @@ def get_template_path(team):
     raise FileNotFoundError("No result template found in assets/")
 
 
-def find_opponent_badge(opponent):
-    slug = re.sub(r"[^a-z0-9]+", "", opponent.lower())
+def _all_badge_files():
+    matches = []
     if not os.path.isdir(BADGES_DIR):
+        return matches
+    for root, _, files in os.walk(BADGES_DIR):
+        for fname in files:
+            if os.path.splitext(fname)[1].lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                matches.append(os.path.join(root, fname))
+    return matches
+
+
+def find_badge(name):
+    target = re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+    if not target:
         return None
-    for fname in os.listdir(BADGES_DIR):
-        base = re.sub(r"[^a-z0-9]+", "", os.path.splitext(fname)[0].lower())
-        if base == slug or slug in base or base in slug:
-            return os.path.join(BADGES_DIR, fname)
+    all_files = _all_badge_files()
+
+    for path in all_files:
+        base = re.sub(r"[^a-z0-9]+", "", os.path.splitext(os.path.basename(path))[0].lower())
+        if base == target:
+            return path
+
+    for path in all_files:
+        base = re.sub(r"[^a-z0-9]+", "", os.path.splitext(os.path.basename(path))[0].lower())
+        if target in base or base in target:
+            return path
+
     return None
 
 
@@ -68,7 +83,7 @@ def draw_scoreline_centered_on_dash(
     right_team,
     y,
     max_total_w=980,
-    start_size=52,
+    start_size=50,
     fill=(255, 255, 255),
     center_x=540,
 ):
@@ -103,8 +118,13 @@ def draw_scoreline_centered_on_dash(
     font = load_font(size)
     _, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox = parts_for_font(font)
 
+    # Align dash vertically with the visual midpoint of the prefix/suffix text
+    text_mid_y = (p_bbox[1] + p_bbox[3]) / 2.0
+    dash_mid_y = (d_bbox[1] + d_bbox[3]) / 2.0
+    dash_y = y + (text_mid_y - dash_mid_y)
+
     draw.text((prefix_left - p_bbox[0], y - p_bbox[1]), prefix, font=font, fill=fill)
-    draw.text((dash_left - d_bbox[0], y - d_bbox[1]), dash, font=font, fill=fill)
+    draw.text((dash_left - d_bbox[0], dash_y - d_bbox[1]), dash, font=font, fill=fill)
     draw.text((suffix_left - s_bbox[0], y - s_bbox[1]), suffix, font=font, fill=fill)
 
 
@@ -113,24 +133,27 @@ def build_result_graphic(match):
     card = Image.open(template_path).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(card)
 
-    # 1. Order teams and goals Home - Away
     is_away = match["venue_code"] == "A"
     if is_away:
         left_team = match["opponent"]
         left_goals = match["opp_goals"]
         right_team = "FRASERBURGH"
         right_goals = match["broch_goals"]
-        left_badge_path = find_opponent_badge(match["opponent"])
-        right_badge_path = FFC_BADGE_PATH if os.path.exists(FFC_BADGE_PATH) else None
+        left_badge_path = find_badge(match["opponent"])
+        right_badge_path = find_badge("Fraserburgh")
     else:
         left_team = "FRASERBURGH"
         left_goals = match["broch_goals"]
         right_team = match["opponent"]
         right_goals = match["opp_goals"]
-        left_badge_path = FFC_BADGE_PATH if os.path.exists(FFC_BADGE_PATH) else None
-        right_badge_path = find_opponent_badge(match["opponent"])
+        left_badge_path = find_badge("Fraserburgh")
+        right_badge_path = find_badge(match["opponent"])
 
-    # 2. Dual badges in open spotlight area (Home left, Away right)
+    if not left_badge_path:
+        print(f"Warning: no badge found for '{left_team}'")
+    if not right_badge_path:
+        print(f"Warning: no badge found for '{right_team}'")
+
     badge_size = (250, 250)
     if left_badge_path and os.path.exists(left_badge_path):
         left_badge = Image.open(left_badge_path).convert("RGBA")
@@ -142,7 +165,6 @@ def build_result_graphic(match):
         right_badge.thumbnail(badge_size, Image.Resampling.LANCZOS)
         card.paste(right_badge, (705 - right_badge.width // 2, 465), right_badge)
 
-    # 3. Scoreline centred on "-" below badges
     draw_scoreline_centered_on_dash(
         draw,
         left_team=left_team,
@@ -156,7 +178,6 @@ def build_result_graphic(match):
         center_x=540,
     )
 
-    # 4. Competition, Date, and Venue above the sponsor footer
     venue_upper = match["venue_name"].upper()
     if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
         venue_full = f"{venue_upper}, FRASERBURGH"
