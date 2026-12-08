@@ -1,250 +1,136 @@
-import io
+import json
 import os
 import re
-from PIL import Image, ImageDraw, ImageFont
+from bs4 import BeautifulSoup
+from curl_cffi import requests
 
-FONT_PATH = "assets/Montserrat-ExtraBold.ttf"
-BADGES_DIR = "assets/badges"
-MAPPING_PATH = "assets/club_mapping.txt"
-
-
-def load_font(size):
-    if os.path.exists(FONT_PATH):
-        return ImageFont.truetype(FONT_PATH, size)
-    return ImageFont.load_default()
+RESULTS_URL = "https://www.thebroch.online/results/1011#pg=results&pd=1011&sort=sdate&order=desc"
+POSTED_FILE = "data/posted_results.json"
 
 
-def get_template_path(team):
-    team_lower = (team or "").lower()
-    candidate = "assets/U18 Result.png" if "18" in team_lower else "assets/U21 Result.png"
-    if os.path.exists(candidate):
-        return candidate
-    for fallback in ("assets/Result_blank.png", "assets/Matchday_blank.png", "assets/NextMatch_blank.png"):
-        if os.path.exists(fallback):
-            return fallback
-    raise FileNotFoundError("No result template found in assets/")
+def get_match_url(_match: dict | None = None) -> str:
+    return RESULTS_URL
 
 
-def _normalize(text):
-    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
-
-
-def _load_club_ids(mapping_path=MAPPING_PATH):
-    entries = []
-    if not os.path.exists(mapping_path):
-        return entries
-    with open(mapping_path, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            m = re.match(r"^[A-Z]+\s+(\d+)\s+(.+)$", line)
-            if m:
-                club_id, club_name = m.group(1), m.group(2).strip()
-                entries.append((_normalize(club_name), club_id, club_name))
-    return entries
-
-
-CLUB_ID_ENTRIES = _load_club_ids()
-
-
-def _all_badge_files():
-    matches = []
-    if not os.path.isdir(BADGES_DIR):
-        return matches
-    for root, _, files in os.walk(BADGES_DIR):
-        for fname in files:
-            if os.path.splitext(fname)[1].lower() in {".png", ".jpg", ".jpeg", ".webp"}:
-                matches.append(os.path.join(root, fname))
-    return matches
-
-
-def find_badge(name):
-    target = _normalize(name)
-    if not target:
-        return None
-    all_files = _all_badge_files()
-
-    matched_ids = []
-    for norm_club, club_id, _ in CLUB_ID_ENTRIES:
-        if norm_club == target:
-            matched_ids.append(club_id)
-    if not matched_ids:
-        for norm_club, club_id, _ in CLUB_ID_ENTRIES:
-            if target in norm_club or norm_club in target:
-                matched_ids.append(club_id)
-
-    for club_id in matched_ids:
-        id_tag = _normalize(f"tcm1{club_id}")
-        for path in all_files:
-            base = _normalize(os.path.splitext(os.path.basename(path))[0])
-            if base == id_tag or id_tag in base:
-                return path
-
-    for path in all_files:
-        base = _normalize(os.path.splitext(os.path.basename(path))[0])
-        if base == target:
-            return path
-
-    for path in all_files:
-        base = _normalize(os.path.splitext(os.path.basename(path))[0])
-        if target in base or base in target:
-            return path
-
+def is_youth_team(text: str) -> str | None:
+    t = (text or "").lower()
+    if any(k in t for k in ("under 18", "under 18's", "under 18s", "u18", "18s")):
+        return "Under 18's"
+    if any(k in t for k in ("under 21", "under 21's", "under 21s", "u21", "21s")):
+        return "Under 21's"
     return None
 
 
-def draw_centered(draw, text, y, max_w, start_size, fill=(255, 255, 255), stroke_w=0):
-    size = start_size
-    font = load_font(size)
-    while size > 20:
-        bbox = draw.textbbox((0, 0), text, font=font)
-        if (bbox[2] - bbox[0]) <= max_w:
-            break
-        size -= 2
-        font = load_font(size)
-    bbox = draw.textbbox((0, 0), text, font=font)
-    x = (1080 - (bbox[2] - bbox[0])) // 2 - bbox[0]
-    draw.text(
-        (x, y),
-        text,
-        font=font,
-        fill=fill,
-        stroke_width=stroke_w,
-        stroke_fill=(20, 22, 26) if stroke_w else None,
+def parse_score_text(score_str: str) -> tuple[int, int] | None:
+    m = re.search(r"\b(\d+)\s*[-–—]\s*(\d+)\b", score_str or "")
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2))
+
+
+def build_match_key(match: dict) -> str:
+    return (
+        f"{match.get('date', '')}|"
+        f"{match.get('team', '')}|"
+        f"{match.get('opponent', '')}|"
+        f"{match.get('broch_goals', '')}-{match.get('opp_goals', '')}"
     )
 
 
-def draw_scoreline_centered_on_dash(
-    draw,
-    left_team,
-    broch_goals,
-    opp_goals,
-    right_team,
-    y,
-    max_total_w=980,
-    start_size=50,
-    fill=(255, 255, 255),
-    center_x=540,
-):
-    size = start_size
-
-    def parts_for_font(f):
-        prefix = f"{left_team.upper()} {broch_goals} "
-        dash = "-"
-        suffix = f" {opp_goals} {right_team.upper()}"
-
-        p_bbox = draw.textbbox((0, 0), prefix, font=f)
-        d_bbox = draw.textbbox((0, 0), dash, font=f)
-        s_bbox = draw.textbbox((0, 0), suffix, font=f)
-
-        prefix_w = p_bbox[2] - p_bbox[0]
-        dash_w = d_bbox[2] - d_bbox[0]
-        suffix_w = s_bbox[2] - s_bbox[0]
-
-        dash_left = center_x - (dash_w / 2.0)
-        prefix_left = dash_left - prefix_w
-        suffix_left = dash_left + dash_w
-        total_w = prefix_w + dash_w + suffix_w
-        return total_w, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox
-
-    while size > 20:
-        font = load_font(size)
-        total_w, *_ = parts_for_font(font)
-        if total_w <= max_total_w:
-            break
-        size -= 2
-
-    font = load_font(size)
-    _, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox = parts_for_font(font)
-
-    y_offset = max(10, int(size * 0.28))
-    dash_y = y + y_offset
-
-    draw.text((prefix_left - p_bbox[0], y - p_bbox[1]), prefix, font=font, fill=fill)
-    draw.text((dash_left - d_bbox[0], dash_y - d_bbox[1]), dash, font=font, fill=fill)
-    draw.text((suffix_left - s_bbox[0], y - s_bbox[1]), suffix, font=font, fill=fill)
+def load_posted_results(path: str = POSTED_FILE) -> set[str]:
+    if not os.path.exists(path):
+        return set()
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if isinstance(data, list):
+        return {str(item) for item in data}
+    return set()
 
 
-def _prep_badge(path, target_max_dim):
-    img = Image.open(path).convert("RGBA")
-    bbox = img.getbbox()
-    if bbox:
-        img = img.crop(bbox)
-    w, h = img.size
-    if w > 0 and h > 0:
-        scale = target_max_dim / max(w, h)
-        new_size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
-        img = img.resize(new_size, Image.Resampling.LANCZOS)
-    return img
-
-
-def build_result_graphic(match):
-    template_path = get_template_path(match.get("team"))
-    card = Image.open(template_path).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
-    draw = ImageDraw.Draw(card)
-
-    is_away = match["venue_code"] == "A"
-    if is_away:
-        left_team = match["opponent"]
-        left_goals = match["opp_goals"]
-        right_team = "FRASERBURGH"
-        right_goals = match["broch_goals"]
-        left_badge_path = find_badge(match["opponent"])
-        right_badge_path = find_badge("Fraserburgh")
-    else:
-        left_team = "FRASERBURGH"
-        left_goals = match["broch_goals"]
-        right_team = match["opponent"]
-        right_goals = match["opp_goals"]
-        left_badge_path = find_badge("Fraserburgh")
-        right_badge_path = find_badge(match["opponent"])
-
-    if not left_badge_path:
-        print(f"Warning: no badge found for '{left_team}'")
-    if not right_badge_path:
-        print(f"Warning: no badge found for '{right_team}'")
-
-    target_badge_dim = 280
-    badge_center_y = 595
-    if left_badge_path and os.path.exists(left_badge_path):
-        left_badge = _prep_badge(left_badge_path, target_badge_dim)
-        card.paste(
-            left_badge,
-            (350 - left_badge.width // 2, badge_center_y - left_badge.height // 2),
-            left_badge,
-        )
-
-    if right_badge_path and os.path.exists(right_badge_path):
-        right_badge = _prep_badge(right_badge_path, target_badge_dim)
-        card.paste(
-            right_badge,
-            (745 - right_badge.width // 2, badge_center_y - right_badge.height // 2),
-            right_badge,
-        )
-
-    draw_scoreline_centered_on_dash(
-        draw,
-        left_team=left_team,
-        broch_goals=left_goals,
-        opp_goals=right_goals,
-        right_team=right_team,
-        y=805,
-        max_total_w=980,
-        start_size=50,
-        fill=(255, 255, 255),
-        center_x=540,
+def fetch_html(url: str = RESULTS_URL) -> str:
+    resp = requests.get(
+        url,
+        impersonate="chrome120",
+        timeout=30,
+        headers={"Accept-Language": "en-GB,en;q=0.9"},
     )
+    resp.raise_for_status()
+    return resp.text
 
-    venue_upper = match["venue_name"].upper()
-    if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
-        venue_full = f"{venue_upper}, FRASERBURGH"
-    else:
-        venue_full = venue_upper
 
-    draw_centered(draw, match["competition"].upper(), y=905, max_w=920, start_size=36, fill=(255, 255, 255))
-    draw_centered(draw, match["date"].upper(), y=958, max_w=920, start_size=36, fill=(255, 255, 255))
-    if venue_full:
-        draw_centered(draw, venue_full, y=1011, max_w=920, start_size=36, fill=(255, 255, 255))
+def parse_matches(html: str) -> list[dict]:
+    soup = BeautifulSoup(html, "html.parser")
+    matches: list[dict] = []
 
-    out = io.BytesIO()
-    card.convert("RGB").save(out, format="JPEG", quality=92)
-    return out.getvalue()
+    for row in soup.select("table tr, .fixture-row, .match-row, .result-row, article, li"):
+        row_text = " ".join(row.get_text(" ", strip=True).split())
+        if not row_text:
+            continue
+
+        team = is_youth_team(row_text)
+        if not team:
+            continue
+
+        score = parse_score_text(row_text)
+        if not score:
+            continue
+
+        cells = [" ".join(c.get_text(" ", strip=True).split()) for c in row.find_all(["td", "th"])]
+
+        date_match = re.search(r"\b\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}\b", row_text)
+        match_date = date_match.group(0) if date_match else (cells[0] if cells else "")
+
+        venue_code = "A" if re.search(r"\b(away|\(a\)|@)\b", row_text, re.I) else "H"
+        venue_name = "Bellslea Park" if venue_code == "H" else ""
+
+        opponent = "Opponent"
+        opp_match = re.search(
+            r"(?:Fraserburgh|The Broch|FFC)\s*(?:\(\s*[HA]\s*\))?\s*(?:\d+\s*[-–—]\s*\d+\s*)?(?:vs\.?|v|-)?\s*([A-Za-z0-9'&.\- ]+?)(?=\s+(?:Highland|North|Youth|League|Cup|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|$))",
+            row_text,
+            re.I,
+        )
+        if opp_match:
+            cand = opp_match.group(1).strip(" -–—")
+            if cand and "fraserburgh" not in cand.lower():
+                opponent = cand
+
+        left_goals, right_goals = score
+        if venue_code == "A":
+            opp_goals, broch_goals = left_goals, right_goals
+        else:
+            broch_goals, opp_goals = left_goals, right_goals
+
+        entry = {
+            "team": team,
+            "date": match_date,
+            "opponent": opponent,
+            "venue_code": venue_code,
+            "venue_name": venue_name,
+            "broch_goals": broch_goals,
+            "opp_goals": opp_goals,
+            "competition": "Highland Youth League",
+            "url": RESULTS_URL,
+        }
+        entry["key"] = build_match_key(entry)
+        matches.append(entry)
+
+    return matches
+
+
+def main() -> None:
+    html = fetch_html(RESULTS_URL)
+    matches = parse_matches(html)
+    posted = load_posted_results()
+    unposted = [m for m in matches if m["key"] not in posted]
+
+    output = {
+        "source_url": RESULTS_URL,
+        "total_found": len(matches),
+        "unposted_count": len(unposted),
+        "matches": unposted,
+    }
+    print(json.dumps(output, indent=2))
+
+
+if __name__ == "__main__":
+    main()
