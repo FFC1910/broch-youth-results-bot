@@ -10,6 +10,7 @@ from generate_result_graphic import build_result_graphic
 
 GRAPH_API_VERSION = "v21.0"
 POSTED_FILE = "data/posted_results.json"
+FULL_RESULTS_URL = "https://www.thebroch.online/results/1011#pg=results&pd=1011&sort=sdate&order=desc"
 
 
 def load_posted_ids(path=POSTED_FILE):
@@ -49,6 +50,11 @@ def build_caption(match):
     if match.get("venue_name"):
         lines.append(match["venue_name"])
     return "\n".join(lines)
+
+
+def build_first_comment(details_url=FULL_RESULTS_URL):
+    url = (details_url or "").strip() or FULL_RESULTS_URL
+    return f"Full results: {url}"
 
 
 @contextmanager
@@ -134,12 +140,13 @@ def publish_facebook_with_comment(caption, image_bytes, details_url):
     post_id = data.get("post_id") or data.get("id")
     print(f"Published to Facebook (post_id={post_id})")
 
-    if post_id and details_url:
+    comment_text = build_first_comment(details_url)
+    if post_id and comment_text:
         comment_url = "/".join(["https:/", fb_host, GRAPH_API_VERSION, post_id, "comments"])
         c_resp = cffi_requests.post(
             comment_url,
             data={
-                "message": f"More details available here: {details_url}",
+                "message": comment_text,
                 "access_token": page_token,
             },
             timeout=30,
@@ -211,11 +218,11 @@ def main():
         mid = str(match["match_id"])
         caption = build_caption(match)
         img_bytes = build_result_graphic(match)
-        details_url = match["match_url"]
+        details_url = FULL_RESULTS_URL
 
         print("\n--- RESULT POST ---")
         print(caption)
-        print(f"Comment: More details available here: {details_url}")
+        print(f"Comment: {build_first_comment(details_url)}")
 
         if dry_run:
             preview_name = f"preview_result_{mid}.jpg"
