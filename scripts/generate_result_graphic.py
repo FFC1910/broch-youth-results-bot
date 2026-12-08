@@ -5,6 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATH = "assets/Montserrat-ExtraBold.ttf"
 BADGES_DIR = "assets/badges"
+MAPPING_PATH = "assets/club_mapping.txt"
 
 
 def load_font(size):
@@ -24,6 +25,27 @@ def get_template_path(team):
     raise FileNotFoundError("No result template found in assets/")
 
 
+def _normalize(text):
+    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
+
+
+def _load_club_ids(mapping_path=MAPPING_PATH):
+    entries = []
+    if not os.path.exists(mapping_path):
+        return entries
+    with open(mapping_path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            m = re.match(r"^[A-Z]+\s+(\d+)\s+(.+)$", line)
+            if m:
+                club_id, club_name = m.group(1), m.group(2).strip()
+                entries.append((_normalize(club_name), club_id, club_name))
+    return entries
+
+
+CLUB_ID_ENTRIES = _load_club_ids()
+
+
 def _all_badge_files():
     matches = []
     if not os.path.isdir(BADGES_DIR):
@@ -36,18 +58,36 @@ def _all_badge_files():
 
 
 def find_badge(name):
-    target = re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+    target = _normalize(name)
     if not target:
         return None
     all_files = _all_badge_files()
 
+    # 1. Look up club ID in assets/club_mapping.txt and match TCM1_<id>.*
+    matched_ids = []
+    for norm_club, club_id, _ in CLUB_ID_ENTRIES:
+        if norm_club == target:
+            matched_ids.append(club_id)
+    if not matched_ids:
+        for norm_club, club_id, _ in CLUB_ID_ENTRIES:
+            if target in norm_club or norm_club in target:
+                matched_ids.append(club_id)
+
+    for club_id in matched_ids:
+        id_tag = _normalize(f"tcm1{club_id}")
+        for path in all_files:
+            base = _normalize(os.path.splitext(os.path.basename(path))[0])
+            if base == id_tag or id_tag in base:
+                return path
+
+    # 2. Fallback to direct filename match (e.g. HallRussellUtd.png)
     for path in all_files:
-        base = re.sub(r"[^a-z0-9]+", "", os.path.splitext(os.path.basename(path))[0].lower())
+        base = _normalize(os.path.splitext(os.path.basename(path))[0])
         if base == target:
             return path
 
     for path in all_files:
-        base = re.sub(r"[^a-z0-9]+", "", os.path.splitext(os.path.basename(path))[0].lower())
+        base = _normalize(os.path.splitext(os.path.basename(path))[0])
         if target in base or base in target:
             return path
 
@@ -118,7 +158,6 @@ def draw_scoreline_centered_on_dash(
     font = load_font(size)
     _, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox = parts_for_font(font)
 
-    # Align dash vertically with the visual midpoint of the prefix/suffix text
     text_mid_y = (p_bbox[1] + p_bbox[3]) / 2.0
     dash_mid_y = (d_bbox[1] + d_bbox[3]) / 2.0
     dash_y = y + (text_mid_y - dash_mid_y)
