@@ -56,13 +56,14 @@ jobs:
           path: preview_result_*.jpg
           if-no-files-found: ignore
 
-      - name: Commit updated posted_results.json
+      - name: Commit updated posted / waiting lists
         # Always run, so results that did post are recorded even if a later one failed.
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/posted_results.json
+          if [ -f data/waiting_for_scorers.json ]; then git add data/waiting_for_scorers.json; fi
           if ! git diff --staged --quiet; then
             git commit -m "chore: record posted youth results"
             git pull --rebase

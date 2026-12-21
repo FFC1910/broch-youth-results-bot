@@ -1,7 +1,9 @@
 import json
 import os
+import re
 import sys
 import time
+from datetime import datetime, timezone
 from contextlib import contextmanager
 import boto3
 from curl_cffi import CurlMime, requests as cffi_requests
@@ -11,6 +13,9 @@ from generate_result_graphic import build_result_graphic
 
 GRAPH_API_VERSION = "v21.0"
 POSTED_FILE = "data/posted_results.json"
+WAITING_FILE = "data/waiting_for_scorers.json"
+# How long to hold a result while waiting for Fraserburgh's scorers to be entered on the site.
+SCORERS_WAIT_HOURS = float(os.environ.get("SCORERS_WAIT_HOURS", "2"))
 FULL_RESULTS_URL = "https://www.thebroch.online/results/1011#pg=results&pd=1011&sort=sdate&order=desc"
 
 
@@ -31,6 +36,49 @@ def save_posted_ids(posted_ids, path=POSTED_FILE):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(posted_ids, f, indent=2)
         f.write("\n")
+
+
+def load_waiting(path=WAITING_FILE):
+    """{match_id: ISO time the result was first seen without (all) its scorers}"""
+    if not os.path.exists(path):
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data if isinstance(data, dict) else {}
+
+
+def save_waiting(waiting, path=WAITING_FILE):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(waiting, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def goals_listed(scorers):
+    """Number of goals the scorers list accounts for: each minute counts as one goal."""
+    total = 0
+    for _, detail in scorers or []:
+        total += len(re.findall(r"\d+\s*'", detail or "")) or 1
+    return total
+
+
+def should_wait_for_scorers(match, waiting, now):
+    """True to hold this post for now. Waits while Fraserburgh scored but the site doesn't
+    list all their goals yet, up to SCORERS_WAIT_HOURS after the result was first seen."""
+    mid = str(match["match_id"])
+    if match["broch_goals"] == 0 or goals_listed(match.get("scorers")) >= match["broch_goals"]:
+        return False
+    first_seen = waiting.get(mid)
+    if not first_seen:
+        waiting[mid] = now.isoformat(timespec="minutes")
+        print(f"Waiting for scorers: {mid} (first seen {waiting[mid]})")
+        return True
+    waited_h = (now - datetime.fromisoformat(first_seen)).total_seconds() / 3600
+    if waited_h < SCORERS_WAIT_HOURS:
+        print(f"Still waiting for scorers: {mid} ({waited_h:.1f}h of {SCORERS_WAIT_HOURS:g}h)")
+        return True
+    print(f"Scorers not complete after {waited_h:.1f}h - posting {mid} with what's there")
+    return False
 
 
 def build_caption(match):
@@ -222,10 +270,16 @@ def main():
         print("No new completed U18/U21 results to post.")
         return
 
+    waiting = load_waiting()
+    now = datetime.now(timezone.utc)
+
     failures = 0
     for match in new_matches:
         mid = str(match["match_id"])
         match["scorers"] = fetch_scorers(match.get("match_url"))
+        if not dry_run and should_wait_for_scorers(match, waiting, now):
+            save_waiting(waiting)
+            continue
         caption = build_caption(match)
         img_bytes = build_result_graphic(match)
         details_url = match.get("match_url") or FULL_RESULTS_URL
@@ -253,6 +307,8 @@ def main():
         posted_ids.append(mid)
         posted_set.add(mid)
         save_posted_ids(posted_ids)
+        if waiting.pop(mid, None) is not None:
+            save_waiting(waiting)
 
         if enable_ig:
             try:

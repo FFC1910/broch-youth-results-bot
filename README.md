@@ -4,7 +4,7 @@ Automated full-time results bot for Fraserburgh FC (`FFC1910`) **Under 18's** an
 
 ## What It Does
 
-* **Immediate Result Detection (`scripts/fetch_results.py`)**: Checks `/results/1011` for completed **Under 18's** and **Under 21's** results (`W`, `D`, `L`) without waiting on goalscorers or next-day updates. For each new result it also reads the match page and picks up Fraserburgh's scorers if they've been entered by then.
+* **Immediate Result Detection (`scripts/fetch_results.py`)**: Checks `/results/1011` for completed **Under 18's** and **Under 21's** results (`W`, `D`, `L`) without waiting on goalscorers or next-day updates. For each new result it also reads the match page for Fraserburgh's scorers. If Fraserburgh scored but not all their goals have scorers yet, the post is held and checked again each run, for up to 2 hours (`SCORERS_WAIT_HOURS`) after the result was first seen; after that it posts with whatever is there. Held results are tracked in `data/waiting_for_scorers.json`.
 * **Home - Away Graphic (`scripts/generate_result_graphic.py`)**: Renders a `1080×1350` `FULL TIME` graphic over `assets/U18 Result.png` / `assets/U21 Result.png` using `assets/Montserrat-ExtraBold.ttf` and club badges from `assets/badges/`, ordering teams and scores Home - Away with the scoreline centred on the card. Scorers go on a line under the score. If a team gets the wrong badge or none, add a line to `assets/badge_aliases.txt`.
 * **Facebook & Instagram Publishing (`scripts/publish_posts.py`)**:
   * Posts a clean caption in Home - Away order without `(H)`/`(A)` tags (e.g., `Fraserburgh 3-0 Banks O' Dee` or `Buckie Thistle 0-6 Fraserburgh`), plus a `⚽` scorers line when available.
