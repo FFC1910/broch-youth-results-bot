@@ -12,6 +12,7 @@ MAPPING_PATH = "assets/club_mapping.txt"
 TEXT_WHITE = (255, 255, 255)
 TEXT_GREY = (201, 201, 201)    # secondary lines: competition, scorers
 TEXT_OUTLINE = 2               # subtle dark outline (px) on text over the background
+TEXT_OUTLINE_GREY = 1          # lighter outline on the smaller grey lines (scorers, competition)
 OUTLINE_COLOUR = (17, 17, 17)
 PILL_FILL = (255, 255, 255)
 PILL_TEXT = (11, 11, 11)
@@ -278,7 +279,7 @@ def scorer_items(scorers):
 
 
 def draw_wrapped_items(draw, items, y, max_w=920, size=30, line_gap=40, max_lines=2,
-                       fill=(255, 255, 255)):
+                       fill=(255, 255, 255), stroke_w=TEXT_OUTLINE):
     """Draw items centred, separated by a dot, breaking lines only between items.
     Shrinks the font if they won't fit in max_lines. Returns the height used."""
     if not items:
@@ -302,7 +303,7 @@ def draw_wrapped_items(draw, items, y, max_w=920, size=30, line_gap=40, max_line
         size -= 2
         line_gap = int(size * 1.33)
     for i, ln in enumerate(lines):
-        draw_centered(draw, ln, y + i * line_gap, max_w, size, fill=fill)
+        draw_centered(draw, ln, y + i * line_gap, max_w, size, fill=fill, stroke_w=stroke_w)
     return len(lines) * line_gap
 
 
@@ -377,7 +378,8 @@ def build_result_graphic(match):
 
     # Fraserburgh goalscorers (grey), if the match page has them yet
     y = 872
-    scorers_h = draw_wrapped_items(draw, scorer_items(match.get("scorers")), y=y, fill=TEXT_GREY)
+    scorers_h = draw_wrapped_items(draw, scorer_items(match.get("scorers")), y=y, fill=TEXT_GREY,
+                                   stroke_w=TEXT_OUTLINE_GREY)
     y += scorers_h + 22 if scorers_h else 18
 
     venue_upper = match["venue_name"].upper()
@@ -387,7 +389,8 @@ def build_result_graphic(match):
         venue_full = venue_upper
 
     # Details: competition (grey), date (white pill), venue (white)
-    draw_centered(draw, match["competition"].upper(), y=y, max_w=940, start_size=34, fill=TEXT_GREY)
+    draw_centered(draw, match["competition"].upper(), y=y, max_w=940, start_size=34, fill=TEXT_GREY,
+                  stroke_w=TEXT_OUTLINE_GREY)
     y += 56
     y += draw_pill(card, format_date_line(match["date"]), y=y) + 22
     if venue_full:
