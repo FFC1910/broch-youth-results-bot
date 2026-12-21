@@ -181,19 +181,17 @@ def draw_scoreline_centered_on_dash(
         dash_w = d_bbox[2] - d_bbox[0]
         suffix_w = s_bbox[2] - s_bbox[0]
 
-        dash_left = center_x - (dash_w / 2.0)
-        prefix_left = dash_left - prefix_w
-        suffix_left = dash_left + dash_w
         total_w = prefix_w + dash_w + suffix_w
+        # Centre the whole line on the card
+        prefix_left = center_x - (total_w / 2.0)
+        dash_left = prefix_left + prefix_w
+        suffix_left = dash_left + dash_w
         return total_w, prefix, prefix_left, p_bbox, dash, dash_left, d_bbox, suffix, suffix_left, s_bbox
 
-    margin = (1080 - max_total_w) / 2.0
     while size > 20:
         font = load_font(size)
-        total_w, _, prefix_left, _, _, _, _, _, suffix_left, s_bbox = parts_for_font(font)
-        # Centred on the dash, so each half must fit on its own side of the card.
-        suffix_right = suffix_left + (s_bbox[2] - s_bbox[0])
-        if total_w <= max_total_w and prefix_left >= margin and suffix_right <= 1080 - margin:
+        total_w, *_ = parts_for_font(font)
+        if total_w <= max_total_w:
             break
         size -= 2
 
