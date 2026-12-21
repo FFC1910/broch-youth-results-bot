@@ -163,6 +163,32 @@ def _wait_for_ig_container(container_id, access_token, max_attempts=15, delay=2.
     raise TimeoutError("Timed out waiting for Instagram media container")
 
 
+def _explain_facebook_token(fb_host, page_id, page_token):
+    """After a failed post, log who the token belongs to and what FACEBOOK_PAGE_ID points at
+    (names only - never the secrets), so a wrong token or page ID is easy to spot."""
+    def lookup(node):
+        url = "/".join(["https:/", fb_host, GRAPH_API_VERSION, node])
+        try:
+            r = cffi_requests.get(url, params={"fields": "id,name", "access_token": page_token}, timeout=30)
+            return r.json()
+        except Exception as err:
+            return {"error": str(err)}
+
+    me = lookup("me")
+    target = lookup(page_id)
+    print("--- Facebook token check ---")
+    if "error" in me:
+        print(f"Token lookup failed: {me['error']}")
+    else:
+        kind = "the page itself (good)" if me.get("id") == page_id else "a person or a different page (wrong token)"
+        print(f"FACEBOOK_PAGE_TOKEN belongs to: {me.get('name')} -> {kind}")
+    if "error" in target:
+        print(f"FACEBOOK_PAGE_ID lookup failed: {target['error']}")
+    else:
+        print(f"FACEBOOK_PAGE_ID points to: {target.get('name')}")
+    print("Expected both to be: Fraserburgh Football Club")
+
+
 def publish_facebook_with_comment(caption, image_bytes, details_url):
     page_id = os.environ.get("FACEBOOK_PAGE_ID", "").strip()
     page_token = os.environ.get("FACEBOOK_PAGE_TOKEN", "").strip()
@@ -187,6 +213,7 @@ def publish_facebook_with_comment(caption, image_bytes, details_url):
 
     data = resp.json()
     if resp.status_code != 200 or "error" in data:
+        _explain_facebook_token(fb_host, page_id, page_token)
         raise RuntimeError(f"Facebook photo post failed ({resp.status_code}): {data}")
 
     post_id = data.get("post_id") or data.get("id")
