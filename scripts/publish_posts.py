@@ -259,6 +259,30 @@ def main():
     posted_set = set(posted_ids)
 
     matches = fetch_completed_youth_results()
+
+    # Preview a past result: always a dry run, ignores the posted list.
+    preview = os.environ.get("PREVIEW_MATCH", "").strip().lower()
+    if preview:
+        found = [
+            m for m in matches
+            if preview in str(m["match_id"]).lower() or preview in str(m["legacy_id"]).lower()
+        ]
+        if not found:
+            print(f"No completed U18/U21 result matching '{preview}'. Results on the page:")
+            for m in matches:
+                print(f"  {m['match_id']}  ({m['date']}, {m['team']} v {m['opponent']})")
+            sys.exit(1)
+        for match in found:
+            match["scorers"] = fetch_scorers(match.get("match_url"))
+            print(f"\n--- PREVIEW: {match['match_id']} (not posted) ---")
+            print(build_caption(match))
+            print(f"Comment: {build_first_comment(match.get('match_url') or FULL_RESULTS_URL)}")
+            print(f"Scorers listed for {goals_listed(match['scorers'])} of {match['broch_goals']} Fraserburgh goals")
+            name = f"preview_result_{match['match_id']}.jpg"
+            with open(name, "wb") as f:
+                f.write(build_result_graphic(match))
+            print(f"Saved {name}")
+        return
     # Match either the new page-based ID or the old date_team_opponent ID, so nothing is reposted.
     new_matches = [
         m for m in matches
