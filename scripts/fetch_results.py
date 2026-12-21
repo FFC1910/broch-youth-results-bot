@@ -85,7 +85,8 @@ def fetch_completed_youth_results():
             view_link = cell.find("a", href=re.compile(r"(results/\d+/|/match/)"))
             if view_link:
                 break
-        match_url = _absolute(view_link["href"]) if view_link else ""
+        # Drop the list's ?sort=...&order=... so the link people see is just the match page
+        match_url = _absolute(view_link["href"]).split("?", 1)[0].split("#", 1)[0] if view_link else ""
 
         # The ID format used before Dec 2026 - kept so already-posted matches are still recognised.
         legacy_id = f"{match_date}_{team}_{opponent}"
