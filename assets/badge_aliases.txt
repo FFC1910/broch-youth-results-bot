@@ -1,0 +1,5 @@
+# Badge overrides for team names the automatic matching gets wrong or can't find.
+# Format:  Name as shown on thebroch.online = file in assets/badges/
+# Spaces, capitals, apostrophes and "United"/"Utd" don't matter on the left-hand side.
+
+Inverurie Loco Works = TCM1_5201776.png

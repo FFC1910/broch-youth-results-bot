@@ -1,15 +1,21 @@
 import json
 import os
+import re
+import sys
 import time
+from datetime import datetime, timezone
 from contextlib import contextmanager
 import boto3
 from curl_cffi import CurlMime, requests as cffi_requests
 
-from fetch_results import fetch_completed_youth_results
+from fetch_results import fetch_completed_youth_results, fetch_scorers
 from generate_result_graphic import build_result_graphic
 
 GRAPH_API_VERSION = "v21.0"
 POSTED_FILE = "data/posted_results.json"
+WAITING_FILE = "data/waiting_for_scorers.json"
+# How long to hold a result while waiting for Fraserburgh's scorers to be entered on the site.
+SCORERS_WAIT_HOURS = float(os.environ.get("SCORERS_WAIT_HOURS", "2"))
 FULL_RESULTS_URL = "https://www.thebroch.online/results/1011#pg=results&pd=1011&sort=sdate&order=desc"
 
 
@@ -32,6 +38,49 @@ def save_posted_ids(posted_ids, path=POSTED_FILE):
         f.write("\n")
 
 
+def load_waiting(path=WAITING_FILE):
+    """{match_id: ISO time the result was first seen without (all) its scorers}"""
+    if not os.path.exists(path):
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data if isinstance(data, dict) else {}
+
+
+def save_waiting(waiting, path=WAITING_FILE):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(waiting, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def goals_listed(scorers):
+    """Number of goals the scorers list accounts for: each minute counts as one goal."""
+    total = 0
+    for _, detail in scorers or []:
+        total += len(re.findall(r"\d+\s*'", detail or "")) or 1
+    return total
+
+
+def should_wait_for_scorers(match, waiting, now):
+    """True to hold this post for now. Waits while Fraserburgh scored but the site doesn't
+    list all their goals yet, up to SCORERS_WAIT_HOURS after the result was first seen."""
+    mid = str(match["match_id"])
+    if match["broch_goals"] == 0 or goals_listed(match.get("scorers")) >= match["broch_goals"]:
+        return False
+    first_seen = waiting.get(mid)
+    if not first_seen:
+        waiting[mid] = now.isoformat(timespec="minutes")
+        print(f"Waiting for scorers: {mid} (first seen {waiting[mid]})")
+        return True
+    waited_h = (now - datetime.fromisoformat(first_seen)).total_seconds() / 3600
+    if waited_h < SCORERS_WAIT_HOURS:
+        print(f"Still waiting for scorers: {mid} ({waited_h:.1f}h of {SCORERS_WAIT_HOURS:g}h)")
+        return True
+    print(f"Scorers not complete after {waited_h:.1f}h - posting {mid} with what's there")
+    return False
+
+
 def build_caption(match):
     broch_g = match["broch_goals"]
     opp_g = match["opp_goals"]
@@ -45,8 +94,11 @@ def build_caption(match):
     lines = [
         f"FULL TIME • {match['team'].upper()}",
         score_line,
-        f"{match['competition']} • {match['date']}",
     ]
+    scorers = match.get("scorers") or []
+    if scorers:
+        lines.append("⚽ " + " • ".join(f"{name} {mins}".strip() for name, mins in scorers))
+    lines.append(f"{match['competition']} • {match['date']}")
     if match.get("venue_name"):
         lines.append(match["venue_name"])
     return "\n".join(lines)
@@ -54,7 +106,7 @@ def build_caption(match):
 
 def build_first_comment(details_url=FULL_RESULTS_URL):
     url = (details_url or "").strip() or FULL_RESULTS_URL
-    return f"Full results: {url}"
+    return f"More details available here: {url}"
 
 
 @contextmanager
@@ -207,18 +259,30 @@ def main():
     posted_set = set(posted_ids)
 
     matches = fetch_completed_youth_results()
-    new_matches = [m for m in matches if str(m["match_id"]) not in posted_set]
+    # Match either the new page-based ID or the old date_team_opponent ID, so nothing is reposted.
+    new_matches = [
+        m for m in matches
+        if str(m["match_id"]) not in posted_set and str(m["legacy_id"]) not in posted_set
+    ]
     new_matches.reverse()
 
     if not new_matches:
         print("No new completed U18/U21 results to post.")
         return
 
+    waiting = load_waiting()
+    now = datetime.now(timezone.utc)
+
+    failures = 0
     for match in new_matches:
         mid = str(match["match_id"])
+        match["scorers"] = fetch_scorers(match.get("match_url"))
+        if not dry_run and should_wait_for_scorers(match, waiting, now):
+            save_waiting(waiting)
+            continue
         caption = build_caption(match)
         img_bytes = build_result_graphic(match)
-        details_url = FULL_RESULTS_URL
+        details_url = match.get("match_url") or FULL_RESULTS_URL
 
         print("\n--- RESULT POST ---")
         print(caption)
@@ -231,12 +295,30 @@ def main():
             print(f"[DRY_RUN] Saved {preview_name}")
             continue
 
-        publish_facebook_with_comment(caption, img_bytes, details_url)
-        if enable_ig:
-            publish_instagram(caption, img_bytes, f"temp/youth_result_{mid}.jpg")
+        try:
+            publish_facebook_with_comment(caption, img_bytes, details_url)
+        except Exception as err:
+            # Nothing went out, so leave it unrecorded and try again next run.
+            print(f"ERROR: Facebook post failed for {mid}: {err}")
+            failures += 1
+            continue
 
+        # Facebook is live: record it now so a later failure can never cause a repost.
         posted_ids.append(mid)
+        posted_set.add(mid)
         save_posted_ids(posted_ids)
+        if waiting.pop(mid, None) is not None:
+            save_waiting(waiting)
+
+        if enable_ig:
+            try:
+                publish_instagram(caption, img_bytes, f"temp/youth_result_{mid}.jpg")
+            except Exception as err:
+                print(f"ERROR: Instagram post failed for {mid} (Facebook post is live): {err}")
+                failures += 1
+
+    if failures:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
