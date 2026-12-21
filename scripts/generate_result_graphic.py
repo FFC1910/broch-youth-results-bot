@@ -1,11 +1,24 @@
 import io
 import os
 import re
-from PIL import Image, ImageDraw, ImageFont
+from datetime import datetime
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONT_PATH = "assets/Montserrat-ExtraBold.ttf"
 BADGES_DIR = "assets/badges"
 MAPPING_PATH = "assets/club_mapping.txt"
+
+# Design settings - kept in step with broch-matches-bot's fixture graphics
+TEXT_WHITE = (255, 255, 255)
+TEXT_GREY = (201, 201, 201)    # secondary lines: competition, scorers
+TEXT_OUTLINE = 2               # subtle dark outline (px) on text over the background
+OUTLINE_COLOUR = (17, 17, 17)
+PILL_FILL = (255, 255, 255)
+PILL_TEXT = (11, 11, 11)
+BADGE_Y = 595
+BADGE_X_LEFT, BADGE_X_RIGHT = 360, 720
+BADGE_WEIGHT = 232             # badges are scaled to the same visual weight (by opaque area)
+BADGE_MAX = 290                # ...but never larger than this in either direction
 
 
 def load_font(size):
@@ -133,16 +146,17 @@ def find_badge(name):
     return None
 
 
-def draw_centered(draw, text, y, max_w, start_size, fill=(255, 255, 255), stroke_w=0):
+def draw_centered(draw, text, y, max_w, start_size, fill=TEXT_WHITE, stroke_w=TEXT_OUTLINE):
+    """Draw text centred across the card with its top at y, shrinking it to fit max_w."""
     size = start_size
     font = load_font(size)
     while size > 20:
-        bbox = draw.textbbox((0, 0), text, font=font)
+        bbox = draw.textbbox((0, 0), text, font=font, stroke_width=stroke_w)
         if (bbox[2] - bbox[0]) <= max_w:
             break
         size -= 2
         font = load_font(size)
-    bbox = draw.textbbox((0, 0), text, font=font)
+    bbox = draw.textbbox((0, 0), text, font=font, stroke_width=stroke_w)
     x = (1080 - (bbox[2] - bbox[0])) // 2 - bbox[0]
     draw.text(
         (x, y),
@@ -150,8 +164,46 @@ def draw_centered(draw, text, y, max_w, start_size, fill=(255, 255, 255), stroke
         font=font,
         fill=fill,
         stroke_width=stroke_w,
-        stroke_fill=(20, 22, 26) if stroke_w else None,
+        stroke_fill=OUTLINE_COLOUR if stroke_w else None,
     )
+
+
+def draw_pill(card, text, y, max_w=860, start_size=40):
+    """White rounded box with dark text (same as the fixture graphics), top at y.
+    Returns the box height."""
+    draw = ImageDraw.Draw(card)
+    size = start_size
+    font = load_font(size)
+    while size > 24:
+        bbox = draw.textbbox((0, 0), text, font=font)
+        if (bbox[2] - bbox[0]) <= max_w:
+            break
+        size -= 2
+        font = load_font(size)
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    pad_x, pad_y = 34, 18
+    x0 = (1080 - tw) // 2 - pad_x
+    x1, y1 = x0 + tw + 2 * pad_x, y + th + 2 * pad_y
+    draw.rounded_rectangle((x0, y, x1, y1), radius=(y1 - y) // 2, fill=PILL_FILL)
+    draw.text((x0 + pad_x - bbox[0], y + pad_y - bbox[1]), text, font=font, fill=PILL_TEXT)
+    return y1 - y
+
+
+def _ordinal(n):
+    suffix = "th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
+def format_date_line(date_text):
+    """'07 Dec 2026' -> 'MONDAY 7TH DECEMBER', as on the fixture graphics."""
+    for fmt in ("%d %b %Y", "%d %B %Y", "%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            dt = datetime.strptime((date_text or "").strip(), fmt)
+        except ValueError:
+            continue
+        return f"{dt.strftime('%A').upper()} {_ordinal(dt.day).upper()} {dt.strftime('%B').upper()}"
+    return (date_text or "").upper()
 
 
 def draw_scoreline_centered_on_dash(
@@ -173,9 +225,9 @@ def draw_scoreline_centered_on_dash(
         dash = "-"
         suffix = f" {opp_goals} {right_team.upper()}"
 
-        p_bbox = draw.textbbox((0, 0), prefix, font=f)
-        d_bbox = draw.textbbox((0, 0), dash, font=f)
-        s_bbox = draw.textbbox((0, 0), suffix, font=f)
+        p_bbox = draw.textbbox((0, 0), prefix, font=f, stroke_width=TEXT_OUTLINE)
+        d_bbox = draw.textbbox((0, 0), dash, font=f, stroke_width=TEXT_OUTLINE)
+        s_bbox = draw.textbbox((0, 0), suffix, font=f, stroke_width=TEXT_OUTLINE)
 
         prefix_w = p_bbox[2] - p_bbox[0]
         dash_w = d_bbox[2] - d_bbox[0]
@@ -201,9 +253,9 @@ def draw_scoreline_centered_on_dash(
     y_offset = max(10, int(size * 0.28))
     dash_y = y + y_offset
 
-    draw.text((prefix_left - p_bbox[0], y - p_bbox[1]), prefix, font=font, fill=fill)
-    draw.text((dash_left - d_bbox[0], dash_y - d_bbox[1]), dash, font=font, fill=fill)
-    draw.text((suffix_left - s_bbox[0], y - s_bbox[1]), suffix, font=font, fill=fill)
+    draw.text((prefix_left - p_bbox[0], y - p_bbox[1]), prefix, font=font, fill=fill, stroke_width=TEXT_OUTLINE, stroke_fill=OUTLINE_COLOUR)
+    draw.text((dash_left - d_bbox[0], dash_y - d_bbox[1]), dash, font=font, fill=fill, stroke_width=TEXT_OUTLINE, stroke_fill=OUTLINE_COLOUR)
+    draw.text((suffix_left - s_bbox[0], y - s_bbox[1]), suffix, font=font, fill=fill, stroke_width=TEXT_OUTLINE, stroke_fill=OUTLINE_COLOUR)
 
 
 def short_name(full_name):
@@ -254,17 +306,31 @@ def draw_wrapped_items(draw, items, y, max_w=920, size=30, line_gap=40, max_line
     return len(lines) * line_gap
 
 
-def _prep_badge(path, target_max_dim):
-    img = Image.open(path).convert("RGBA")
-    bbox = img.getbbox()
+def paste_badge(card, path, center_x, center_y):
+    """Paste a badge scaled to a consistent visual weight, with a soft drop shadow so
+    pale badges stand out (same as the fixture graphics)."""
+    if not path or not os.path.exists(path):
+        return
+    badge = Image.open(path).convert("RGBA")
+    bbox = badge.getchannel("A").getbbox()
     if bbox:
-        img = img.crop(bbox)
-    w, h = img.size
-    if w > 0 and h > 0:
-        scale = target_max_dim / max(w, h)
-        new_size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
-        img = img.resize(new_size, Image.Resampling.LANCZOS)
-    return img
+        badge = badge.crop(bbox)
+
+    # Scale by opaque area rather than bounding box, so a round badge and a shield look the same size.
+    opaque = sum(1 for a in badge.getchannel("A").getdata() if a > 40) or 1
+    scale = min(BADGE_WEIGHT / (opaque ** 0.5), BADGE_MAX / max(badge.width, badge.height))
+    badge = badge.resize(
+        (max(1, round(badge.width * scale)), max(1, round(badge.height * scale))),
+        Image.Resampling.LANCZOS,
+    )
+
+    pad = 40
+    shadow_alpha = Image.new("L", (badge.width + pad * 2, badge.height + pad * 2), 0)
+    shadow_alpha.paste(badge.getchannel("A").point(lambda a: int(a * 0.75)), (pad, pad + 8))
+    shadow = Image.new("RGBA", shadow_alpha.size, (0, 0, 0, 0))
+    shadow.putalpha(shadow_alpha.filter(ImageFilter.GaussianBlur(14)))
+    card.alpha_composite(shadow, (center_x - shadow.width // 2, center_y - shadow.height // 2))
+    card.alpha_composite(badge, (center_x - badge.width // 2, center_y - badge.height // 2))
 
 
 def build_result_graphic(match):
@@ -293,23 +359,8 @@ def build_result_graphic(match):
     if not right_badge_path:
         print(f"Warning: no badge found for '{right_team}'")
 
-    target_badge_dim = 280
-    badge_center_y = 595
-    if left_badge_path and os.path.exists(left_badge_path):
-        left_badge = _prep_badge(left_badge_path, target_badge_dim)
-        card.paste(
-            left_badge,
-            (350 - left_badge.width // 2, badge_center_y - left_badge.height // 2),
-            left_badge,
-        )
-
-    if right_badge_path and os.path.exists(right_badge_path):
-        right_badge = _prep_badge(right_badge_path, target_badge_dim)
-        card.paste(
-            right_badge,
-            (745 - right_badge.width // 2, badge_center_y - right_badge.height // 2),
-            right_badge,
-        )
+    paste_badge(card, left_badge_path, BADGE_X_LEFT, BADGE_Y)
+    paste_badge(card, right_badge_path, BADGE_X_RIGHT, BADGE_Y)
 
     draw_scoreline_centered_on_dash(
         draw,
@@ -324,10 +375,10 @@ def build_result_graphic(match):
         center_x=540,
     )
 
-    # Fraserburgh goalscorers, if the match page has them yet
-    scorers_h = draw_wrapped_items(draw, scorer_items(match.get("scorers")), y=880,
-                                   fill=(215, 215, 215))
-    shift = scorers_h + 20 if scorers_h else 0
+    # Fraserburgh goalscorers (grey), if the match page has them yet
+    y = 872
+    scorers_h = draw_wrapped_items(draw, scorer_items(match.get("scorers")), y=y, fill=TEXT_GREY)
+    y += scorers_h + 22 if scorers_h else 18
 
     venue_upper = match["venue_name"].upper()
     if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
@@ -335,10 +386,12 @@ def build_result_graphic(match):
     else:
         venue_full = venue_upper
 
-    draw_centered(draw, match["competition"].upper(), y=905 + shift, max_w=920, start_size=36, fill=(255, 255, 255))
-    draw_centered(draw, match["date"].upper(), y=958 + shift, max_w=920, start_size=36, fill=(255, 255, 255))
+    # Details: competition (grey), date (white pill), venue (white)
+    draw_centered(draw, match["competition"].upper(), y=y, max_w=940, start_size=34, fill=TEXT_GREY)
+    y += 56
+    y += draw_pill(card, format_date_line(match["date"]), y=y) + 22
     if venue_full:
-        draw_centered(draw, venue_full, y=1011 + shift, max_w=920, start_size=36, fill=(255, 255, 255))
+        draw_centered(draw, venue_full, y=y, max_w=960, start_size=36)
 
     out = io.BytesIO()
     card.convert("RGB").save(out, format="JPEG", quality=92)
