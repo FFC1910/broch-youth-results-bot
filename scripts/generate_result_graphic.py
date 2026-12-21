@@ -10,9 +10,9 @@ MAPPING_PATH = "assets/club_mapping.txt"
 
 # Design settings - kept in step with broch-matches-bot's fixture graphics
 TEXT_WHITE = (255, 255, 255)
-TEXT_GREY = (201, 201, 201)    # secondary lines: competition, scorers
+TEXT_GREY = (255, 255, 255)    # secondary lines: competition, scorers (white for readability)
 TEXT_OUTLINE = 2               # subtle dark outline (px) on text over the background
-TEXT_OUTLINE_GREY = 1          # lighter outline on the smaller grey lines (scorers, competition)
+TEXT_OUTLINE_GREY = 2          # outline on the smaller lines (scorers, competition)
 OUTLINE_COLOUR = (17, 17, 17)
 PILL_FILL = (255, 255, 255)
 PILL_TEXT = (11, 11, 11)
