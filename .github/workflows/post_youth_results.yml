@@ -10,6 +10,10 @@ on:
         description: "Dry run: build preview graphics only, post nothing"
         type: boolean
         default: false
+      preview_match:
+        description: "Preview a past result without posting: part of its ID, e.g. 20261207-banks-o-dee or 'banks'"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -46,6 +50,7 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          PREVIEW_MATCH: ${{ inputs.preview_match }}
         run: python scripts/publish_posts.py
 
       - name: Upload preview graphic artifact

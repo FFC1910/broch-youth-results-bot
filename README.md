@@ -31,3 +31,5 @@ Automated full-time results bot for Fraserburgh FC (`FFC1910`) **Under 18's** an
 ## Test run
 
 Actions → Post Youth Results → Run workflow → tick **Dry run**. It builds the graphics for any unposted results and attaches them to the run as `youth-result-previews`, without posting anything.
+
+To check a past result, fill in **Preview match** instead (e.g. `20261207-banks-o-dee`, or just `banks`). It builds that result's graphic and caption from the live site, scorers included, and attaches the graphic to the run. Nothing is posted and nothing is recorded. If nothing matches, the log lists the IDs of the results on the page.
