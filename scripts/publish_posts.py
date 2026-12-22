@@ -9,7 +9,7 @@ import boto3
 from curl_cffi import CurlMime, requests as cffi_requests
 
 from fetch_results import fetch_completed_youth_results, fetch_scorers
-from generate_result_graphic import build_result_graphic
+from generate_result_graphic import build_result_graphic, display_name
 
 GRAPH_API_VERSION = "v21.0"
 POSTED_FILE = "data/posted_results.json"
@@ -84,7 +84,7 @@ def should_wait_for_scorers(match, waiting, now):
 def build_caption(match):
     broch_g = match["broch_goals"]
     opp_g = match["opp_goals"]
-    opponent = match["opponent"]
+    opponent = display_name(match["opponent"])
 
     if match["venue_code"] == "A":
         score_line = f"{opponent} {opp_g}-{broch_g} Fraserburgh"

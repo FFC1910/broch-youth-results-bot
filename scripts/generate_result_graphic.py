@@ -16,7 +16,15 @@ TEXT_OUTLINE_GREY = 2          # outline on the smaller lines (scorers, competit
 OUTLINE_COLOUR = (17, 17, 17)
 PILL_FILL = (255, 255, 255)
 PILL_TEXT = (11, 11, 11)
-BADGE_Y = 595
+# Layout on Youth_Results.png (1080x1350; club crest at the top, sponsor bar from y~1240)
+TITLE_Y = 222                  # "FULL TIME"
+TAG_Y = 350                    # "UNDER 18s" / "UNDER 21s"
+BADGE_Y = 572                  # badge centres
+RESULT_BADGE_X_LEFT, RESULT_BADGE_X_RIGHT = 250, 830
+RESULT_BADGE_WEIGHT = 200
+RESULT_BADGE_MAX = 245
+TEAM_NAME_Y = 728              # team names under each badge
+BADGE_Y_OLD = 595
 BADGE_X_LEFT, BADGE_X_RIGHT = 360, 720
 BADGE_WEIGHT = 232             # badges are scaled to the same visual weight (by opaque area)
 BADGE_MAX = 290                # ...but never larger than this in either direction
@@ -28,15 +36,11 @@ def load_font(size):
     return ImageFont.load_default()
 
 
-def get_template_path(team):
-    team_lower = (team or "").lower()
-    candidate = "assets/U18 Result.png" if "18" in team_lower else "assets/U21 Result.png"
-    if os.path.exists(candidate):
-        return candidate
-    for fallback in ("assets/Result_blank.png", "assets/Matchday_blank.png", "assets/NextMatch_blank.png"):
-        if os.path.exists(fallback):
-            return fallback
-    raise FileNotFoundError("No result template found in assets/")
+TEMPLATE_PATH = "assets/Youth_Results.png"   # shared U18/U21 template (title is drawn by the bot)
+
+
+def get_template_path(team=None):
+    return TEMPLATE_PATH
 
 
 ALIASES_PATH = "assets/badge_aliases.txt"
@@ -80,6 +84,31 @@ def _load_aliases(path=ALIASES_PATH):
                 if name and fname:
                     aliases[_normalize(name)] = fname
     return aliases
+
+
+DISPLAY_NAMES_PATH = "assets/display_names.txt"
+
+
+def _load_display_names(path=DISPLAY_NAMES_PATH):
+    names = {}
+    if not os.path.exists(path):
+        return names
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.split("#", 1)[0].strip()
+            if "=" in line:
+                full, short = (x.strip() for x in line.split("=", 1))
+                if full and short:
+                    names[_normalize(full)] = short
+    return names
+
+
+DISPLAY_NAMES = _load_display_names()
+
+
+def display_name(name):
+    """Name to show on graphics/captions, e.g. 'Inverurie Loco Works' -> 'Inverurie Locos'."""
+    return DISPLAY_NAMES.get(_normalize(name), name)
 
 
 CLUB_ID_ENTRIES = _load_club_ids()
@@ -307,7 +336,7 @@ def draw_wrapped_items(draw, items, y, max_w=920, size=30, line_gap=40, max_line
     return len(lines) * line_gap
 
 
-def paste_badge(card, path, center_x, center_y):
+def paste_badge(card, path, center_x, center_y, weight=BADGE_WEIGHT, max_dim=BADGE_MAX):
     """Paste a badge scaled to a consistent visual weight, with a soft drop shadow so
     pale badges stand out (same as the fixture graphics)."""
     if not path or not os.path.exists(path):
@@ -319,7 +348,7 @@ def paste_badge(card, path, center_x, center_y):
 
     # Scale by opaque area rather than bounding box, so a round badge and a shield look the same size.
     opaque = sum(1 for a in badge.getchannel("A").getdata() if a > 40) or 1
-    scale = min(BADGE_WEIGHT / (opaque ** 0.5), BADGE_MAX / max(badge.width, badge.height))
+    scale = min(weight / (opaque ** 0.5), max_dim / max(badge.width, badge.height))
     badge = badge.resize(
         (max(1, round(badge.width * scale)), max(1, round(badge.height * scale))),
         Image.Resampling.LANCZOS,
@@ -334,67 +363,94 @@ def paste_badge(card, path, center_x, center_y):
     card.alpha_composite(badge, (center_x - badge.width // 2, center_y - badge.height // 2))
 
 
+def draw_text_at(draw, text, center_x, y, font, fill=TEXT_WHITE, stroke_w=TEXT_OUTLINE):
+    bbox = draw.textbbox((0, 0), text, font=font, stroke_width=stroke_w)
+    x = center_x - (bbox[2] - bbox[0]) / 2 - bbox[0]
+    draw.text((x, y - bbox[1]), text, font=font, fill=fill,
+              stroke_width=stroke_w, stroke_fill=OUTLINE_COLOUR if stroke_w else None)
+    return bbox[3] - bbox[1]
+
+
+def draw_team_name(draw, name, center_x, y, max_w=400, size=34, min_size=24):
+    """Team name under its badge: one line if it fits, else two balanced lines, shrinking if needed."""
+    words = name.upper().split()
+    while True:
+        font = load_font(size)
+        width = lambda t: draw.textbbox((0, 0), t, font=font, stroke_width=TEXT_OUTLINE)[2]
+        if width(" ".join(words)) <= max_w or len(words) == 1:
+            lines = [" ".join(words)]
+        else:
+            # pick the split that makes the longer line shortest
+            splits = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
+            lines = list(min(splits, key=lambda ab: max(width(ab[0]), width(ab[1]))))
+        if all(width(ln) <= max_w for ln in lines) or size <= min_size:
+            break
+        size -= 2
+    gap = int(size * 1.25)
+    for i, ln in enumerate(lines):
+        draw_text_at(draw, ln, center_x, y + i * gap, font)
+    return y + (len(lines) - 1) * gap + size
+
+
 def build_result_graphic(match):
-    template_path = get_template_path(match.get("team"))
-    card = Image.open(template_path).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
+    card = Image.open(get_template_path()).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
     draw = ImageDraw.Draw(card)
 
     is_away = match["venue_code"] == "A"
     if is_away:
-        left_team = match["opponent"]
-        left_goals = match["opp_goals"]
-        right_team = "FRASERBURGH"
-        right_goals = match["broch_goals"]
-        left_badge_path = find_badge(match["opponent"])
-        right_badge_path = find_badge("Fraserburgh")
+        left_team, left_goals = match["opponent"], match["opp_goals"]
+        right_team, right_goals = "Fraserburgh", match["broch_goals"]
     else:
-        left_team = "FRASERBURGH"
-        left_goals = match["broch_goals"]
-        right_team = match["opponent"]
-        right_goals = match["opp_goals"]
-        left_badge_path = find_badge("Fraserburgh")
-        right_badge_path = find_badge(match["opponent"])
-
+        left_team, left_goals = "Fraserburgh", match["broch_goals"]
+        right_team, right_goals = match["opponent"], match["opp_goals"]
+    left_badge_path, right_badge_path = find_badge(left_team), find_badge(right_team)
     if not left_badge_path:
         print(f"Warning: no badge found for '{left_team}'")
     if not right_badge_path:
         print(f"Warning: no badge found for '{right_team}'")
 
-    paste_badge(card, left_badge_path, BADGE_X_LEFT, BADGE_Y)
-    paste_badge(card, right_badge_path, BADGE_X_RIGHT, BADGE_Y)
+    # Title and team tag
+    draw_text_at(draw, "FULL TIME", 540, TITLE_Y, load_font(104))
+    tag = "UNDER 21s" if "21" in str(match.get("team", "")) else "UNDER 18s"
+    draw_text_at(draw, tag, 540, TAG_Y, load_font(38))
 
-    draw_scoreline_centered_on_dash(
-        draw,
-        left_team=left_team,
-        broch_goals=left_goals,
-        opp_goals=right_goals,
-        right_team=right_team,
-        y=805,
-        max_total_w=980,
-        start_size=50,
-        fill=(255, 255, 255),
-        center_x=540,
-    )
+    # Badges either side, big score between them, names underneath
+    paste_badge(card, left_badge_path, RESULT_BADGE_X_LEFT, BADGE_Y, RESULT_BADGE_WEIGHT, RESULT_BADGE_MAX)
+    paste_badge(card, right_badge_path, RESULT_BADGE_X_RIGHT, BADGE_Y, RESULT_BADGE_WEIGHT, RESULT_BADGE_MAX)
+    score_font = load_font(118)
+    score_text = f"{left_goals}-{right_goals}"
+    sb = draw.textbbox((0, 0), score_text, font=score_font, stroke_width=TEXT_OUTLINE)
+    draw_text_at(draw, score_text, 540, BADGE_Y - (sb[3] - sb[1]) / 2, score_font)
+    names_bottom = max(draw_team_name(draw, display_name(left_team), RESULT_BADGE_X_LEFT, TEAM_NAME_Y),
+                       draw_team_name(draw, display_name(right_team), RESULT_BADGE_X_RIGHT, TEAM_NAME_Y))
 
-    # Fraserburgh goalscorers (grey), if the match page has them yet
-    y = 872
-    scorers_h = draw_wrapped_items(draw, scorer_items(match.get("scorers")), y=y, fill=TEXT_GREY,
-                                   stroke_w=TEXT_OUTLINE_GREY)
-    y += scorers_h + 22 if scorers_h else 18
-
-    venue_upper = match["venue_name"].upper()
+    venue_upper = (match.get("venue_name") or "").upper()
     if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
         venue_full = f"{venue_upper}, FRASERBURGH"
     else:
         venue_full = venue_upper
 
-    # Details: competition (grey), date (white pill), venue (white)
-    draw_centered(draw, match["competition"].upper(), y=y, max_w=940, start_size=34, fill=TEXT_GREY,
-                  stroke_w=TEXT_OUTLINE_GREY)
-    y += 56
-    y += draw_pill(card, format_date_line(match["date"]), y=y) + 22
-    if venue_full:
-        draw_centered(draw, venue_full, y=y, max_w=960, start_size=36)
+    # Details block (scorers, competition, date pill, venue), centred in the space between
+    # the team names and the sponsor bar. Measured on a scratch layer first, then drawn.
+    def details(target_card, top):
+        d = ImageDraw.Draw(target_card)
+        y = top
+        h = draw_wrapped_items(d, scorer_items(match.get("scorers")), y=y, fill=TEXT_GREY,
+                               stroke_w=TEXT_OUTLINE_GREY, size=32, line_gap=44)
+        if h:
+            y += h + 30
+        draw_centered(d, match["competition"].upper(), y=y, max_w=940, start_size=34, fill=TEXT_GREY,
+                      stroke_w=TEXT_OUTLINE_GREY)
+        y += 62
+        y += draw_pill(target_card, format_date_line(match["date"]), y=y) + 26
+        if venue_full:
+            draw_centered(d, venue_full, y=y, max_w=960, start_size=36)
+            y += 40
+        return y - top
+
+    block_h = details(Image.new("RGBA", card.size), 0)
+    area_top, area_bottom = names_bottom + 50, 1205
+    details(card, max(area_top, area_top + (area_bottom - area_top - block_h) // 2))
 
     out = io.BytesIO()
     card.convert("RGB").save(out, format="JPEG", quality=92)

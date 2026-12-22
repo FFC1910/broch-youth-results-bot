@@ -1,0 +1,10 @@
+# Shorter names to show on graphics and captions.
+# Format:  Name as shown on thebroch.online = Name to display
+# Badges are still looked up by the full name.
+
+Inverurie Loco Works = Inverurie Locos
+Banks O Dee = Banks o' Dee
+Buckie Thistle = Buckie
+Formartine United = Formartine
+Hall Russell United = Hall Russell
+Turriff United = Turriff
