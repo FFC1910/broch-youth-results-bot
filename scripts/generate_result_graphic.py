@@ -16,15 +16,13 @@ TEXT_OUTLINE_GREY = 2          # outline on the smaller lines (scorers, competit
 OUTLINE_COLOUR = (17, 17, 17)
 PILL_FILL = (255, 255, 255)
 PILL_TEXT = (11, 11, 11)
-# Layout on Youth_Results.png (1080x1350; club crest at the top, sponsor bar from y~1240)
+# Layout on Youth_Results.png (1080x1350; club crest at the top, sponsor bar from y~1240).
+# The title stays just under the header; spare space is shared between the three section gaps.
 TITLE_Y = 222                  # "FULL TIME"
-TAG_Y = 350                    # "UNDER 18s" / "UNDER 21s"
-BADGE_Y = 572                  # badge centres
-RESULT_BADGE_X_LEFT, RESULT_BADGE_X_RIGHT = 250, 830
-RESULT_BADGE_WEIGHT = 200
-RESULT_BADGE_MAX = 245
-TEAM_NAME_Y = 728              # team names under each badge
-BADGE_Y_OLD = 595
+CONTENT_BOTTOM = 1190          # lowest point the details may reach (sponsor bar starts ~1240)
+RESULT_BADGE_X_LEFT, RESULT_BADGE_X_RIGHT = 215, 865
+RESULT_BADGE_WEIGHT = 225
+RESULT_BADGE_MAX = 265
 BADGE_X_LEFT, BADGE_X_RIGHT = 360, 720
 BADGE_WEIGHT = 232             # badges are scaled to the same visual weight (by opaque area)
 BADGE_MAX = 290                # ...but never larger than this in either direction
@@ -392,66 +390,66 @@ def draw_team_name(draw, name, center_x, y, max_w=400, size=34, min_size=24):
     return y + (len(lines) - 1) * gap + size
 
 
-def build_result_graphic(match):
-    card = Image.open(get_template_path()).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
+def _result_layout(card, match, extra=0):
+    """Draw the result onto card and return the y it ends at. extra = spare space to share
+    between the gaps (title/badges, names/details, details/venue)."""
     draw = ImageDraw.Draw(card)
-
-    is_away = match["venue_code"] == "A"
-    if is_away:
-        left_team, left_goals = match["opponent"], match["opp_goals"]
-        right_team, right_goals = "Fraserburgh", match["broch_goals"]
-    else:
+    gap = extra / 3
+    home = match["venue_code"] != "A"
+    if home:
         left_team, left_goals = "Fraserburgh", match["broch_goals"]
         right_team, right_goals = match["opponent"], match["opp_goals"]
-    left_badge_path, right_badge_path = find_badge(left_team), find_badge(right_team)
-    if not left_badge_path:
-        print(f"Warning: no badge found for '{left_team}'")
-    if not right_badge_path:
-        print(f"Warning: no badge found for '{right_team}'")
+    else:
+        left_team, left_goals = match["opponent"], match["opp_goals"]
+        right_team, right_goals = "Fraserburgh", match["broch_goals"]
 
     # Title and team tag
-    draw_text_at(draw, "FULL TIME", 540, TITLE_Y, load_font(104))
+    y = TITLE_Y
+    y += draw_text_at(draw, "FULL TIME", 540, y, load_font(108)) + 24
     tag = "UNDER 21s" if "21" in str(match.get("team", "")) else "UNDER 18s"
-    draw_text_at(draw, tag, 540, TAG_Y, load_font(38))
+    y += draw_text_at(draw, tag, 540, y, load_font(40)) + 50 + gap
 
     # Badges either side, big score between them, names underneath
-    paste_badge(card, left_badge_path, RESULT_BADGE_X_LEFT, BADGE_Y, RESULT_BADGE_WEIGHT, RESULT_BADGE_MAX)
-    paste_badge(card, right_badge_path, RESULT_BADGE_X_RIGHT, BADGE_Y, RESULT_BADGE_WEIGHT, RESULT_BADGE_MAX)
-    score_font = load_font(118)
+    badge_c = int(y + RESULT_BADGE_MAX // 2)
+    for team, x in ((left_team, RESULT_BADGE_X_LEFT), (right_team, RESULT_BADGE_X_RIGHT)):
+        path = find_badge(team)
+        if not path and extra == 0:
+            print(f"Warning: no badge found for '{team}'")
+        paste_badge(card, path, x, badge_c, RESULT_BADGE_WEIGHT, RESULT_BADGE_MAX)
+    score_font = load_font(124)
     score_text = f"{left_goals}-{right_goals}"
     sb = draw.textbbox((0, 0), score_text, font=score_font, stroke_width=TEXT_OUTLINE)
-    draw_text_at(draw, score_text, 540, BADGE_Y - (sb[3] - sb[1]) / 2, score_font)
-    names_bottom = max(draw_team_name(draw, display_name(left_team), RESULT_BADGE_X_LEFT, TEAM_NAME_Y),
-                       draw_team_name(draw, display_name(right_team), RESULT_BADGE_X_RIGHT, TEAM_NAME_Y))
+    draw_text_at(draw, score_text, 540, badge_c - (sb[3] - sb[1]) / 2, score_font)
+    y = badge_c + RESULT_BADGE_MAX // 2 + 28
+    y = max(draw_team_name(draw, display_name(left_team), RESULT_BADGE_X_LEFT, y, max_w=400, size=38),
+            draw_team_name(draw, display_name(right_team), RESULT_BADGE_X_RIGHT, y, max_w=400, size=38))
+    y += 52 + gap
 
-    venue_upper = (match.get("venue_name") or "").upper()
-    if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
-        venue_full = f"{venue_upper}, FRASERBURGH"
-    else:
-        venue_full = venue_upper
+    # Fraserburgh goalscorers, if the match page has them yet
+    h = draw_wrapped_items(draw, scorer_items(match.get("scorers")), y=int(y), fill=TEXT_GREY,
+                           stroke_w=TEXT_OUTLINE_GREY, size=32, line_gap=44)
+    if h:
+        y += h + 30
 
-    # Details block (scorers, competition, date pill, venue), centred in the space between
-    # the team names and the sponsor bar. Measured on a scratch layer first, then drawn.
-    def details(target_card, top):
-        d = ImageDraw.Draw(target_card)
-        y = top
-        h = draw_wrapped_items(d, scorer_items(match.get("scorers")), y=y, fill=TEXT_GREY,
-                               stroke_w=TEXT_OUTLINE_GREY, size=32, line_gap=44)
-        if h:
-            y += h + 30
-        draw_centered(d, match["competition"].upper(), y=y, max_w=940, start_size=34, fill=TEXT_GREY,
-                      stroke_w=TEXT_OUTLINE_GREY)
-        y += 62
-        y += draw_pill(target_card, format_date_line(match["date"]), y=y) + 26
-        if venue_full:
-            draw_centered(d, venue_full, y=y, max_w=960, start_size=36)
-            y += 40
-        return y - top
+    # Competition, date pill, venue
+    draw_centered(draw, match["competition"].upper(), y=int(y), max_w=940, start_size=36, fill=TEXT_GREY,
+                  stroke_w=TEXT_OUTLINE_GREY)
+    y += 64
+    y += draw_pill(card, format_date_line(match["date"]), y=int(y), start_size=46) + 30
+    venue = (match.get("venue_name") or "").upper()
+    if home and venue and "FRASERBURGH" not in venue:
+        venue = f"{venue}, FRASERBURGH"
+    if venue:
+        draw_centered(draw, venue, y=int(y), max_w=960, start_size=40)
+        y += 44
+    return y
 
-    block_h = details(Image.new("RGBA", card.size), 0)
-    area_top, area_bottom = names_bottom + 50, 1205
-    details(card, max(area_top, area_top + (area_bottom - area_top - block_h) // 2))
 
+def build_result_graphic(match):
+    # Measure on a blank layer first, then draw for real with the spare space shared out.
+    end = _result_layout(Image.new("RGBA", (1080, 1350)), match)
+    card = Image.open(get_template_path()).convert("RGBA").resize((1080, 1350), Image.Resampling.LANCZOS)
+    _result_layout(card, match, extra=max(0, CONTENT_BOTTOM - end))
     out = io.BytesIO()
     card.convert("RGB").save(out, format="JPEG", quality=92)
     return out.getvalue()
