@@ -2,7 +2,8 @@ name: Post Youth Results
 
 on:
   schedule:
-    - cron: "*/10 19-23 * * *"   # every 10 min, 19:00-23:50 UTC
+    # Evening checks (every 10 min, 19:00-23:50 UK time) come from cron-job.org via workflow_dispatch.
+    # This is just a backup in case cron-job.org stops.
     - cron: "0 */3 * * *"
   workflow_dispatch:
     inputs:
