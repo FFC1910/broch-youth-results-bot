@@ -3,3 +3,8 @@
 # Badges are still looked up by the full name.
 
 Inverurie Loco Works = Inverurie Locos
+Banks O Dee = Banks o' Dee
+Buckie Thistle = Buckie
+Formartine United = Formartine
+Hall Russell United = Hall Russell
+Turriff United = Turriff
