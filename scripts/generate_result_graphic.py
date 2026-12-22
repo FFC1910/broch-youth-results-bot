@@ -86,6 +86,31 @@ def _load_aliases(path=ALIASES_PATH):
     return aliases
 
 
+DISPLAY_NAMES_PATH = "assets/display_names.txt"
+
+
+def _load_display_names(path=DISPLAY_NAMES_PATH):
+    names = {}
+    if not os.path.exists(path):
+        return names
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.split("#", 1)[0].strip()
+            if "=" in line:
+                full, short = (x.strip() for x in line.split("=", 1))
+                if full and short:
+                    names[_normalize(full)] = short
+    return names
+
+
+DISPLAY_NAMES = _load_display_names()
+
+
+def display_name(name):
+    """Name to show on graphics/captions, e.g. 'Inverurie Loco Works' -> 'Inverurie Locos'."""
+    return DISPLAY_NAMES.get(_normalize(name), name)
+
+
 CLUB_ID_ENTRIES = _load_club_ids()
 BADGE_ALIASES = _load_aliases()
 
@@ -346,7 +371,7 @@ def draw_text_at(draw, text, center_x, y, font, fill=TEXT_WHITE, stroke_w=TEXT_O
     return bbox[3] - bbox[1]
 
 
-def draw_team_name(draw, name, center_x, y, max_w=330, size=34, min_size=24):
+def draw_team_name(draw, name, center_x, y, max_w=400, size=34, min_size=24):
     """Team name under its badge: one line if it fits, else two balanced lines, shrinking if needed."""
     words = name.upper().split()
     while True:
@@ -396,8 +421,8 @@ def build_result_graphic(match):
     score_text = f"{left_goals}-{right_goals}"
     sb = draw.textbbox((0, 0), score_text, font=score_font, stroke_width=TEXT_OUTLINE)
     draw_text_at(draw, score_text, 540, BADGE_Y - (sb[3] - sb[1]) / 2, score_font)
-    names_bottom = max(draw_team_name(draw, left_team, RESULT_BADGE_X_LEFT, TEAM_NAME_Y),
-                       draw_team_name(draw, right_team, RESULT_BADGE_X_RIGHT, TEAM_NAME_Y))
+    names_bottom = max(draw_team_name(draw, display_name(left_team), RESULT_BADGE_X_LEFT, TEAM_NAME_Y),
+                       draw_team_name(draw, display_name(right_team), RESULT_BADGE_X_RIGHT, TEAM_NAME_Y))
 
     venue_upper = (match.get("venue_name") or "").upper()
     if match["venue_code"] == "H" and venue_upper and "FRASERBURGH" not in venue_upper:
